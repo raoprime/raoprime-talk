@@ -966,144 +966,80 @@ const App: React.FC = () => {
         </div>
       </div>
 
-      {/* Search + Pill Filters */}
-      <div className="px-4 pt-3 md:pt-0 pb-3 space-y-2.5 border-b border-[var(--border-subtle)] shrink-0">
-        <div className="md:hidden flex items-center justify-between gap-2">
-          <h2 className="font-display text-[26px] font-bold text-[var(--text-primary)] tracking-[-0.02em] leading-none">
-            Chats
-          </h2>
-          <button
-            onClick={() => setShowCreateGroupModal(true)}
-            className="h-8 px-3 rounded-full bg-[var(--accent-light)] hover:bg-[var(--accent-primary)]/20 text-[var(--accent-primary)] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors ios-press"
-          >
-            <Users className="w-3.5 h-3.5" strokeWidth={2.1} />
-            <span>New Group</span>
-          </button>
-        </div>
-
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[16px] h-[16px] text-[var(--text-muted)] pointer-events-none" strokeWidth={2} />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search chats..."
-            aria-label="Filter chats"
-            className="w-full h-10 bg-[var(--bg-input)] border border-transparent focus:border-[var(--accent-primary)] rounded-2xl pl-10 pr-9 text-[14.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors"
-          />
-          {searchQuery && (
+      {/* Calm Single Search + Slim View Switcher */}
+      <div className="px-4 pt-3.5 md:pt-0 pb-3 space-y-3 shrink-0">
+        {homeSectionFilter !== 'all' && !searchQuery ? (
+          <div className="flex items-center justify-between gap-2">
             <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-[var(--bg-surface-hover)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-              aria-label="Clear filter"
+              type="button"
+              onClick={() => setHomeSectionFilter('all')}
+              className="inline-flex items-center gap-2 text-sm font-bold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors ios-press"
             >
-              <X className="w-3.5 h-3.5" />
+              <span className="w-8 h-8 rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center justify-center">
+                <ArrowLeft className="w-4 h-4" strokeWidth={2.2} />
+              </span>
+              <span>Back to Explore</span>
             </button>
-          )}
-        </div>
-
-        {/* Clean Compact Home Filter & Section Strip */}
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pt-0.5">
-          {([
-            { id: 'all', label: 'All' },
-            { id: 'unread', label: 'Unread' },
-            { id: 'favorites', label: 'Favorites' },
-            { id: 'groups', label: 'Groups' },
-          ] as const).map(({ id, label }) => {
-            const isSelected = chatFilter === id && homeSectionFilter === 'all';
-            return (
-              <button
-                key={id}
-                onClick={() => {
-                  setChatFilter(id);
-                  setHomeSectionFilter('all');
-                }}
-                className={`h-8 px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 border transition-colors ios-press apple-glass-pill ${
-                  isSelected
-                    ? 'bg-[var(--accent-primary)] text-white border-transparent shadow-sm'
-                    : 'bg-[var(--bg-input)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <span>{label}</span>
-                {id === 'unread' && unreadIds.length > 0 && (
-                  <span className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold leading-tight ${
-                    isSelected ? 'bg-white/20 text-white' : 'bg-[var(--accent-light)] text-[var(--accent-primary)]'
-                  }`}>
-                    {unreadIds.length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Purpose-Based Section Quick Chips */}
-        {chatFilter === 'all' && !searchQuery && (
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
-            {([
-              { id: 'study', label: 'Study' },
-              { id: 'health', label: 'Health' },
-              { id: 'tech', label: 'Tech' },
-              { id: 'career', label: 'Career' },
-              { id: 'law', label: 'Law' },
-              { id: 'talks', label: 'Talks' },
-            ] as const).map(({ id, label }) => {
-              const active = homeSectionFilter === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setHomeSectionFilter((prev) => (prev === id ? 'all' : id))}
-                  className={`h-7 px-3 rounded-full text-[11.5px] font-semibold whitespace-nowrap border transition-colors ios-press ${
-                    active
-                      ? 'bg-[var(--text-primary)] text-[var(--bg-app)] border-transparent'
-                      : 'bg-transparent text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
           </div>
+        ) : (
+          <>
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-[17px] h-[17px] text-[var(--text-muted)] pointer-events-none" strokeWidth={2} />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Ask anyone or search..."
+                aria-label="Filter chats"
+                className="apple-glass-pill w-full h-11 bg-[var(--bg-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-primary)] rounded-2xl pl-11 pr-9 text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full hover:bg-[var(--bg-surface-hover)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                  aria-label="Clear filter"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="p-1 rounded-2xl bg-[var(--bg-input)] border border-[var(--border-subtle)] grid grid-cols-3 gap-1">
+              {([
+                { id: 'all', label: 'Explore' },
+                { id: 'unread', label: 'Unread' },
+                { id: 'groups', label: 'Groups' },
+              ] as const).map(({ id, label }) => {
+                const isSelected = chatFilter === id;
+                return (
+                  <button
+                    key={id}
+                    onClick={() => {
+                      setChatFilter(id);
+                      setHomeSectionFilter('all');
+                    }}
+                    className={`h-8 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all ios-press ${
+                      isSelected
+                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span>{label}</span>
+                    {id === 'unread' && unreadIds.length > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[var(--accent-primary)] text-white leading-none">
+                        {unreadIds.length}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </>
         )}
       </div>
 
-      {/* Scrollable Conversations (Extra bottom padding so FAB never covers last row) */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar pb-28 md:pb-4">
-        {/* Horizontal Status Row (RAOPRIME Brand Rings) */}
-        {chatFilter === 'all' && !searchQuery && (
-          <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center gap-3.5 overflow-x-auto scrollbar-hide">
-            {allPersonas.slice(0, 8).map((p) => {
-              const hasUnread = unreadIds.includes(p.id);
-              return (
-                <button
-                  key={`story_${p.id}`}
-                  type="button"
-                  onClick={() => startText(p)}
-                  className="flex flex-col items-center gap-1.5 shrink-0 group ios-press"
-                >
-                  <div className={`p-[2.5px] rounded-full ${
-                    hasUnread
-                      ? 'bg-gradient-to-tr from-[#00A884] to-[#25D366]'
-                      : 'bg-[var(--accent-primary)]/45 group-hover:bg-[var(--accent-primary)]'
-                  } transition-colors`}>
-                    <div className="w-[52px] h-[52px] rounded-full p-[2px] bg-[var(--bg-surface)]">
-                      <img
-                        src={p.avatar}
-                        onError={(e) => { if (p.fallbackAvatar) e.currentTarget.src = p.fallbackAvatar; }}
-                        alt={p.name}
-                        className="w-full h-full rounded-full object-cover"
-                      />
-                    </div>
-                  </div>
-                  <span className="text-[12.5px] font-semibold text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] max-w-[66px] truncate leading-tight">
-                    {p.name.startsWith('Dr. ') ? p.name.split(' ').slice(0, 2).join(' ') : p.name.split(' ')[0]}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+      {/* Scrollable Hub / Room View */}
+      <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar pb-28 md:pb-6">
         {chatFilter === 'archived' && (
           <button
             onClick={() => setChatFilter('all')}
@@ -1392,98 +1328,271 @@ const App: React.FC = () => {
           };
 
           if (isCategorizedHome) {
-            return (
-              <>
-                {/* Pinned Section (Astro Baba always at top) */}
-                {homeSectionFilter === 'all' && pinnedList.length > 0 && (
-                  <section className="pb-1">
-                    <div className="px-4 pt-3 pb-1 flex items-center gap-1.5">
-                      <ApplePinIcon className="w-3.5 h-3.5 text-amber-400" />
-                      <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                        Pinned
+            const categoryCards = sectionDefs.map((sec) => ({
+              ...sec,
+              items: standardUnpinned.filter((p) => sec.depts.includes(p.department || 'all')),
+              tint:
+                sec.id === 'study'
+                  ? 'from-blue-500/[0.14] to-blue-600/[0.04] border-blue-500/20'
+                  : sec.id === 'health'
+                  ? 'from-emerald-500/[0.14] to-emerald-600/[0.04] border-emerald-500/20'
+                  : sec.id === 'tech'
+                  ? 'from-sky-500/[0.14] to-cyan-600/[0.04] border-sky-500/20'
+                  : sec.id === 'career'
+                  ? 'from-amber-500/[0.14] to-orange-500/[0.04] border-amber-500/20'
+                  : sec.id === 'law'
+                  ? 'from-orange-500/[0.14] to-amber-600/[0.04] border-orange-500/20'
+                  : 'from-cyan-500/[0.14] to-blue-500/[0.04] border-cyan-500/20',
+            }));
+
+            // Dedicated Category Room View (big, calm, spacious expert cards!)
+            if (homeSectionFilter !== 'all') {
+              const activeCat = categoryCards.find((c) => c.id === homeSectionFilter);
+              if (activeCat) {
+                const CatIcon = activeCat.icon;
+                return (
+                  <div className="px-4 py-2 space-y-4 animate-ios-fade-in">
+                    <div className={`rounded-3xl border bg-gradient-to-br p-4 flex items-center gap-3.5 ${activeCat.tint}`}>
+                      <span className={`w-12 h-12 rounded-2xl bg-[var(--bg-surface)]/80 border border-[var(--border-subtle)] flex items-center justify-center shrink-0 ${activeCat.accent}`}>
+                        <CatIcon className="w-6 h-6" strokeWidth={2} />
                       </span>
-                    </div>
-                    {pinnedList.map(renderPersonaRow)}
-                  </section>
-                )}
-
-                {/* Custom AI & Council Groups Section */}
-                {homeSectionFilter === 'all' && (visibleGroups.length > 0 || customUnpinned.length > 0) && (
-                  <section className="pb-1">
-                    {renderSectionHeader(
-                      'groups_custom',
-                      'Groups & Custom',
-                      'Your rooms & custom contacts',
-                      visibleGroups.length + customUnpinned.length,
-                      Users,
-                      'text-blue-400',
-                      <button
-                        type="button"
-                        onClick={() => setShowCustomAiModal(true)}
-                        className="px-2 py-1 rounded-full bg-[var(--accent-light)] text-[var(--accent-primary)] text-[10.5px] font-semibold"
-                      >
-                        + AI
-                      </button>
-                    )}
-                    {!collapsedSections['groups_custom'] && (
-                      <>
-                        {visibleGroups.map(renderGroupRow)}
-                        {customUnpinned.map(renderPersonaRow)}
-                      </>
-                    )}
-                  </section>
-                )}
-
-                {/* Purpose-Based Specialist Sections */}
-                {sectionDefs
-                  .filter((sec) => homeSectionFilter === 'all' || homeSectionFilter === sec.id)
-                  .map((sec) => {
-                    const secItems = standardUnpinned.filter((p) => sec.depts.includes(p.department || 'all'));
-                    if (secItems.length === 0) return null;
-                    const isCollapsed = Boolean(collapsedSections[sec.id]) && homeSectionFilter === 'all';
-                    return (
-                      <section key={sec.id} className="pb-1">
-                        {renderSectionHeader(
-                          sec.id,
-                          sec.title,
-                          sec.subtitle,
-                          secItems.length,
-                          sec.icon,
-                          sec.accent
-                        )}
-                        {!isCollapsed && secItems.map(renderPersonaRow)}
-                      </section>
-                    );
-                  })}
-
-                {/* Quick Create Footer when user has no groups/custom contacts yet */}
-                {homeSectionFilter === 'all' && visibleGroups.length === 0 && customUnpinned.length === 0 && (
-                  <div className="px-4 pt-3 pb-2">
-                    <div className="apple-glass-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-[var(--text-primary)]">Build Your Own Room</p>
-                        <p className="text-[11px] text-[var(--text-muted)] truncate">Create a custom contact or group chat</p>
+                        <h3 className="font-display text-xl font-bold text-[var(--text-primary)] tracking-tight leading-tight">
+                          {activeCat.title}
+                        </h3>
+                        <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
+                          {activeCat.items.length} experts · {activeCat.subtitle}
+                        </p>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                    </div>
+
+                    <div className="space-y-3">
+                      {activeCat.items.map((p) => (
+                        <div
+                          key={p.id}
+                          onClick={() => startText(p)}
+                          className="apple-glass-card rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] p-4 space-y-3.5 cursor-pointer transition-all ios-card-press"
+                        >
+                          <div className="flex items-start gap-3.5">
+                            <PersonaAvatar
+                              persona={p}
+                              sizeClass="w-14 h-14"
+                              showOnlineDot
+                              dotClass="w-3 h-3 bottom-0 right-0"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <h4 className="font-display text-[17px] font-bold text-[var(--text-primary)] flex items-center gap-1.5 truncate">
+                                <span className="truncate">{p.name}</span>
+                                {p.isVerified && (
+                                  <VerifiedBadge size="w-4 h-4" variant={p.badgeTier === 'gold' ? 'gold' : 'blue'} />
+                                )}
+                              </h4>
+                              <p className="text-[13px] font-semibold text-[var(--accent-primary)] truncate mt-0.5">
+                                {p.role}
+                              </p>
+                              <p className="text-[12.5px] text-[var(--text-secondary)] line-clamp-2 mt-1 leading-relaxed">
+                                {p.description}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 pt-0.5" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              onClick={() => startText(p)}
+                              className="flex-1 h-10 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 ios-press"
+                            >
+                              <MessageSquare className="w-4 h-4" strokeWidth={2.1} />
+                              <span>Chat</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startVoice(p)}
+                              className="w-10 h-10 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-500 flex items-center justify-center ios-press"
+                              aria-label={`Voice call ${p.name}`}
+                            >
+                              <Phone className="w-4 h-4" strokeWidth={2.1} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startVideo(p)}
+                              className="w-10 h-10 rounded-full bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-blue-400 flex items-center justify-center ios-press"
+                              aria-label={`Video call ${p.name}`}
+                            >
+                              <Video className="w-4 h-4" strokeWidth={2.1} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+            }
+
+            // Default Calm Spacious Hub View (Spotlight + 2x3 Category Grid + Your Rooms)
+            const heroPinned = pinnedList[0] || allPersonas.find((p) => p.id === 'astro_baba');
+            const otherPinned = pinnedList.slice(1);
+
+            return (
+              <div className="px-4 py-1.5 space-y-5">
+                {/* Pinned Spotlight Card (Astro Baba) */}
+                {heroPinned && (
+                  <div
+                    onClick={() => startText(heroPinned)}
+                    className="apple-glass-card rounded-3xl p-4 border border-amber-400/30 bg-gradient-to-br from-amber-500/[0.13] via-amber-500/[0.04] to-transparent cursor-pointer transition-all ios-card-press"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                        <PersonaAvatar
+                          persona={heroPinned}
+                          sizeClass="w-14 h-14"
+                          showOnlineDot
+                          dotClass="w-3 h-3 bottom-0 right-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-amber-400 inline-flex items-center gap-1">
+                              <ApplePinIcon className="w-3 h-3 text-amber-400" />
+                              Pinned
+                            </span>
+                          </div>
+                          <h3 className="font-display text-[17.5px] font-bold text-[var(--text-primary)] flex items-center gap-1.5 truncate mt-0.5">
+                            <span className="truncate">{heroPinned.name}</span>
+                            {heroPinned.isVerified && (
+                              <VerifiedBadge size="w-4 h-4" variant={heroPinned.badgeTier === 'gold' ? 'gold' : 'blue'} />
+                            )}
+                          </h3>
+                          <p className="text-[12.5px] text-[var(--text-secondary)] truncate">{heroPinned.role}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
-                          onClick={() => setShowCreateGroupModal(true)}
-                          className="h-8 px-3 rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-[11px] font-semibold ios-press"
+                          onClick={() => startVoice(heroPinned)}
+                          className="w-10 h-10 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-400 flex items-center justify-center ios-press"
+                          aria-label={`Call ${heroPinned.name}`}
                         >
-                          + Group
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setShowCustomAiModal(true)}
-                          className="h-8 px-3 rounded-full bg-[var(--accent-primary)] text-white text-[11px] font-semibold ios-press"
-                        >
-                          + Custom
+                          <Phone className="w-4 h-4" strokeWidth={2.1} />
                         </button>
                       </div>
                     </div>
                   </div>
                 )}
-              </>
+
+                {/* Other User-Pinned Contacts */}
+                {otherPinned.length > 0 && (
+                  <div className="flex items-center gap-2.5 overflow-x-auto scrollbar-hide -mx-1 px-1">
+                    {otherPinned.map((p) => (
+                      <button
+                        key={`pin_${p.id}`}
+                        type="button"
+                        onClick={() => startText(p)}
+                        className="apple-glass-pill shrink-0 flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] ios-press"
+                      >
+                        <img src={p.avatar} alt={p.name} className="w-7 h-7 rounded-full object-cover" />
+                        <span className="text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap">{p.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Spacious 2x3 Visual Category Grid */}
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between px-0.5">
+                    <h3 className="font-display text-[15px] font-bold text-[var(--text-primary)] tracking-tight">
+                      Explore by Need
+                    </h3>
+                    <span className="text-[11.5px] text-[var(--text-muted)] font-medium">Tap a room</span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    {categoryCards.filter((c) => c.items.length > 0).map((cat) => {
+                      const CatIcon = cat.icon;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setHomeSectionFilter(cat.id)}
+                          className={`apple-glass-card rounded-[24px] border bg-gradient-to-br p-4 text-left flex flex-col justify-between min-h-[132px] transition-transform ios-card-press ${cat.tint}`}
+                        >
+                          <div className="flex items-start justify-between gap-2 w-full">
+                            <span className={`w-10 h-10 rounded-2xl bg-[var(--bg-surface)]/80 border border-[var(--border-subtle)] flex items-center justify-center shrink-0 ${cat.accent}`}>
+                              <CatIcon className="w-5 h-5" strokeWidth={2.1} />
+                            </span>
+                            <div className="flex items-center -space-x-2">
+                              {cat.items.slice(0, 3).map((m) => (
+                                <img
+                                  key={m.id}
+                                  src={m.avatar}
+                                  alt={m.name}
+                                  className="w-6 h-6 rounded-full object-cover border-2 border-[var(--bg-surface)]"
+                                />
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="mt-3">
+                            <p className="font-display text-[15px] font-bold text-[var(--text-primary)] leading-tight truncate">
+                              {cat.title}
+                            </p>
+                            <p className="text-[11.5px] text-[var(--text-secondary)] mt-0.5 truncate">
+                              {cat.items.length} experts · {cat.subtitle.split(',')[0]}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Your Rooms: Groups & Custom Contacts */}
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between px-0.5">
+                    <h3 className="font-display text-[15px] font-bold text-[var(--text-primary)] tracking-tight">
+                      Your Rooms
+                    </h3>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowCreateGroupModal(true)}
+                        className="h-7 px-3 rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-[11.5px] font-semibold ios-press"
+                      >
+                        + Group
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomAiModal(true)}
+                        className="h-7 px-3 rounded-full bg-[var(--accent-primary)] text-white text-[11.5px] font-semibold ios-press"
+                      >
+                        + New AI
+                      </button>
+                    </div>
+                  </div>
+
+                  {visibleGroups.length === 0 && customUnpinned.length === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateGroupModal(true)}
+                      className="apple-glass-card w-full rounded-3xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/60 p-4 flex items-center gap-3.5 text-left hover:bg-[var(--bg-surface-hover)]/60 transition-colors ios-card-press"
+                    >
+                      <span className="w-11 h-11 rounded-2xl bg-[var(--accent-light)] text-[var(--accent-primary)] flex items-center justify-center shrink-0">
+                        <Users className="w-5 h-5" strokeWidth={2.1} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[14px] font-bold text-[var(--text-primary)]">Create a Group Room</p>
+                        <p className="text-[12px] text-[var(--text-secondary)] truncate">Mix 2–5 experts in one shared chat</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                    </button>
+                  ) : (
+                    <div className="apple-glass-card rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden divide-y divide-[var(--border-subtle)]">
+                      {visibleGroups.map(renderGroupRow)}
+                      {customUnpinned.map(renderPersonaRow)}
+                    </div>
+                  )}
+                </section>
+              </div>
             );
           }
 

@@ -98,7 +98,7 @@ const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ personas, onClose, 
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
+        className="apple-glass-modal w-full sm:max-w-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
       >
         {/* Header */}
         <div className="px-5 py-4 flex items-center justify-between border-b border-[var(--border-subtle)] shrink-0">

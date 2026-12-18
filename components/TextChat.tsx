@@ -1444,6 +1444,56 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
                       {autoSpeakAI ? 'ON' : 'OFF'}
                     </span>
                   </button>
+
+                  <div className="my-1.5 border-t border-[var(--border-subtle)]" />
+
+                  {persona.id === 'english_teacher' && (
+                    <button
+                      onClick={() => { setActiveSection('board'); setShowHeaderMenu(false); }}
+                      className="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+                    >
+                      <Sparkles className="w-4 h-4 text-blue-400" strokeWidth={1.9} />
+                      <span className="font-medium">Live Board</span>
+                    </button>
+                  )}
+
+                  <button
+                    onClick={() => { setActiveSection('topics'); setShowHeaderMenu(false); }}
+                    className="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+                  >
+                    <MessageSquare className="w-4 h-4 text-[var(--text-secondary)]" strokeWidth={1.9} />
+                    <span className="font-medium">Suggested Topics</span>
+                  </button>
+
+                  <button
+                    onClick={() => { setActiveSection('starred'); setShowHeaderMenu(false); }}
+                    className="w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5 font-medium">
+                      <Star className="w-4 h-4 text-[var(--text-secondary)]" strokeWidth={1.9} />
+                      Saved Messages
+                    </span>
+                    {messages.filter((m) => m.isStarred).length > 0 && (
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--bg-input)] text-[var(--text-muted)]">
+                        {messages.filter((m) => m.isStarred).length}
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    onClick={() => { setActiveSection('media'); setShowHeaderMenu(false); }}
+                    className="w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5 font-medium">
+                      <Image className="w-4 h-4 text-[var(--text-secondary)]" strokeWidth={1.9} />
+                      Files &amp; Media
+                    </span>
+                    {messages.filter((m) => m.mediaType === 'photo' || m.mediaType === 'video' || m.mediaType === 'document').length > 0 && (
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--bg-input)] text-[var(--text-muted)]">
+                        {messages.filter((m) => m.mediaType === 'photo' || m.mediaType === 'video' || m.mediaType === 'document').length}
+                      </span>
+                    )}
+                  </button>
                 </div>
               </>
             )}
@@ -1479,41 +1529,22 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
         />
       )}
 
-      {/* Sleek Segmented Chat View Switcher (Chat · Topics · Saved · Files) */}
-      {(() => {
-        const starredCount = messages.filter((m) => m.isStarred).length;
-        const mediaCount = messages.filter((m) => m.mediaType === 'photo' || m.mediaType === 'video' || m.mediaType === 'document').length;
-        const sections: { id: 'chat' | 'topics' | 'starred' | 'media' | 'board'; label: string }[] = [
-          { id: 'chat', label: 'Chat' },
-          ...(persona.id === 'english_teacher' ? [{ id: 'board' as const, label: 'Board' }] : []),
-          { id: 'topics', label: 'Topics' },
-          { id: 'starred', label: starredCount > 0 ? `Saved ${starredCount}` : 'Saved' },
-          { id: 'media', label: mediaCount > 0 ? `Files ${mediaCount}` : 'Files' },
-        ];
-        return (
-          <div className="px-3 md:px-6 py-2 bg-[var(--bg-app)]/70 border-b border-[var(--border-subtle)] z-20 shrink-0">
-            <div className="max-w-lg mx-auto p-1 rounded-2xl bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center gap-1 overflow-x-auto scrollbar-hide">
-              {sections.map((sec) => {
-                const selected = activeSection === sec.id;
-                return (
-                  <button
-                    key={sec.id}
-                    type="button"
-                    onClick={() => setActiveSection(sec.id)}
-                    className={`flex-1 min-w-[64px] py-1.5 px-2.5 rounded-xl text-[12px] font-semibold whitespace-nowrap transition-all ios-press ${
-                      selected
-                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
-                    }`}
-                  >
-                    {sec.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })()}
+      {/* Calm Sub-View Return Bar (Only shown when viewing Topics / Saved / Files / Board — keeps Chat maximally clean!) */}
+      {activeSection !== 'chat' && (
+        <div className="px-4 py-2 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 z-20 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveSection('chat')}
+            className="inline-flex items-center gap-2 text-xs font-bold text-[var(--accent-primary)] hover:opacity-80 ios-press"
+          >
+            <ArrowLeft className="w-4 h-4" strokeWidth={2.2} />
+            <span>Back to Chat</span>
+          </button>
+          <span className="text-xs font-semibold text-[var(--text-secondary)] capitalize">
+            {activeSection === 'starred' ? 'Saved Messages' : activeSection === 'media' ? 'Files & Media' : activeSection === 'board' ? 'Live Board' : 'Suggested Topics'}
+          </span>
+        </div>
+      )}
 
       {/* Messages Feed Area / Active Section */}
       {activeSection !== 'chat' ? (

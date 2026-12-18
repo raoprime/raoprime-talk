@@ -26,6 +26,7 @@ import {
   recordSkillAttempt,
   saveCheckpointSnapshot,
 } from './ektaClassroomStorage.ts';
+import { layoutSentenceTokens } from './ektaVectorStrokes.ts';
 
 const ALLOWED_LAYOUTS = new Set<ClassroomBoardMode>([
   'A',
@@ -315,40 +316,161 @@ export function validateBoardStep(
   return { valid: true };
 }
 
+export function normalizeBoardStrokes(rawStrokes: WhiteboardStroke[]): WhiteboardStroke[] {
+  if (!Array.isArray(rawStrokes) || rawStrokes.length === 0) return [];
+  let maxY = 0;
+  for (const s of rawStrokes) {
+    if (typeof s.y === 'number') maxY = Math.max(maxY, s.y);
+    if (typeof s.y2 === 'number') maxY = Math.max(maxY, s.y2);
+    if (Array.isArray(s.points)) {
+      for (const p of s.points) {
+        if (typeof p.y === 'number') maxY = Math.max(maxY, p.y);
+      }
+    }
+  }
+  // Gemini occasionally targets a 0..1000 vertical box; map cleanly into SVG viewBox (0..580)
+  const yScale = maxY > 565 ? 520 / Math.max(maxY, 1) : 1;
+  const clampX = (val: number) => Math.max(28, Math.min(960, val));
+  const clampY = (val: number) => Math.max(44, Math.min(535, val * yScale));
+
+  return rawStrokes.map((s) => {
+    const next: WhiteboardStroke = { ...s };
+    if (typeof next.x === 'number') next.x = clampX(next.x);
+    if (typeof next.x2 === 'number') next.x2 = clampX(next.x2);
+    if (typeof next.y === 'number') next.y = clampY(next.y);
+    if (typeof next.y2 === 'number') next.y2 = clampY(next.y2);
+    if (typeof next.ry === 'number' && yScale < 1) {
+      next.ry = Math.max(18, next.ry * yScale);
+    }
+    if (Array.isArray(next.points)) {
+      next.points = next.points.map((pt) => ({
+        x: Math.max(20, Math.min(980, pt.x)),
+        y: Math.max(28, Math.min(552, pt.y * yScale)),
+      }));
+    }
+    return next;
+  });
+}
+
 export function synthesizeWhiteboardStrokes(
   sentences: RenderedSentence[],
   links: RenderedLink[],
-  ruleTag?: string
+  ruleTag?: string,
+  icons: RenderedIcon[] = [],
+  arrows: RenderedArrow[] = []
 ): WhiteboardStroke[] {
   const strokes: WhiteboardStroke[] = [];
-  let rowY = 200;
 
-  sentences.slice(0, 4).forEach((s, sIdx) => {
-    let cursorX = 80;
+  if (ruleTag) {
+    strokes.push({
+      id: `auto_rule_hdr`,
+      kind: 'note',
+      color: 'indigo',
+      x: 68,
+      y: 66,
+      text: ruleTag.slice(0, 42),
+      size: 'md',
+    });
+  }
+
+  // Layout A: Visual Diagrams & Connecting Arrows (previously missing!)
+  const iconCenters = new Map<string, { x: number; y: number }>();
+  if (icons.length > 0) {
+    const iconY = sentences.length > 0 ? 175 : 235;
+    const count = Math.min(icons.length, 4);
+    const span = count === 1 ? 0 : 540;
+    const startX = count === 1 ? 500 : 230;
+    icons.slice(0, 4).forEach((ic, idx) => {
+      const cx = count === 1 ? 500 : startX + (span * idx) / (count - 1);
+      iconCenters.set(ic.id, { x: cx, y: iconY });
+      strokes.push({
+        id: `auto_diag_${ic.id}`,
+        kind: 'diagram',
+        diagramKey: ic.key,
+        color: idx % 2 === 0 ? 'indigo' : 'emerald',
+        x: cx,
+        y: iconY,
+        rx: 58,
+      });
+      strokes.push({
+        id: `auto_diag_lbl_${ic.id}`,
+        kind: 'note',
+        color: 'ink',
+        x: Math.max(40, cx - 55),
+        y: iconY + 86,
+        text: ic.id.replace(/[_-]+/g, ' '),
+        size: 'md',
+      });
+    });
+
+    arrows.slice(0, 4).forEach((arr, idx) => {
+      const from = iconCenters.get(arr.fromId);
+      const to = iconCenters.get(arr.toId);
+      if (!from || !to) return;
+      const goRight = to.x >= from.x;
+      const yShift = idx % 2 === 0 ? -24 : 30;
+      const x1 = goRight ? from.x + 74 : from.x - 74;
+      const x2 = goRight ? to.x - 74 : to.x + 74;
+      const y1 = iconY + yShift;
+      const y2 = iconY + yShift;
+      strokes.push({
+        id: `auto_arr_${idx}`,
+        kind: 'arrow',
+        color: idx % 2 === 0 ? 'coral' : 'indigo',
+        x: x1,
+        y: y1,
+        x2,
+        y2,
+      });
+      if (arr.label) {
+        const midX = (x1 + x2) / 2 - Math.min(70, arr.label.length * 9);
+        const lblY = idx % 2 === 0 ? Math.max(54, y1 - 46) : Math.min(500, y1 + 42);
+        strokes.push({
+          id: `auto_arr_lbl_${idx}`,
+          kind: 'note',
+          color: idx % 2 === 0 ? 'coral' : 'indigo',
+          x: Math.max(45, midX),
+          y: lblY,
+          text: arr.label.slice(0, 26),
+          size: 'md',
+        });
+      }
+    });
+  }
+
+  let rowY = icons.length > 0 ? 375 : ruleTag ? 150 : 145;
+  const textScale = 52;
+
+  sentences.slice(0, 3).forEach((s, sIdx) => {
+    if (rowY > 495) return;
     const stepIdPrefix = `auto_${s.id}_${sIdx}`;
-    const fullLine = s.tokens.map((t) => t.text).join(' ');
+    const wordList = s.tokens.map((t) => t.text);
+    const fullLine = wordList.join(' ');
+    const { boxes, endY } = layoutSentenceTokens(wordList, 68, rowY, textScale, 910);
+
     strokes.push({
       id: `${stepIdPrefix}_write`,
       kind: 'write',
       color: 'ink',
-      x: 80,
+      x: 68,
       y: rowY,
       text: fullLine,
-      size: 'lg',
+      size: 'md',
     });
 
     s.tokens.forEach((tok, tIdx) => {
-      const approxW = Math.max(40, Math.min(260, tok.text.length * 22 + 12));
-      const centerX = cursorX + approxW / 2;
+      const box = boxes[tIdx];
+      if (!box) return;
+      const centerX = box.x + box.width / 2;
       if (tok.marks.includes('strike')) {
         strokes.push({
           id: `${stepIdPrefix}_str_${tIdx}`,
           kind: 'strike',
           color: 'coral',
-          x: cursorX,
-          y: rowY + 12,
-          x2: cursorX + approxW,
-          y2: rowY - 22,
+          x: box.x - 4,
+          y: box.y - 6,
+          x2: box.x + box.width + 4,
+          y2: box.y - 24,
         });
       }
       if (tok.fixText) {
@@ -356,8 +478,8 @@ export function synthesizeWhiteboardStrokes(
           id: `${stepIdPrefix}_fix_${tIdx}`,
           kind: 'note',
           color: 'emerald',
-          x: cursorX,
-          y: Math.max(60, rowY - 75),
+          x: box.x,
+          y: Math.max(54, box.y - 54),
           text: tok.fixText,
           size: 'md',
         });
@@ -368,9 +490,9 @@ export function synthesizeWhiteboardStrokes(
           kind: 'circle',
           color: 'coral',
           x: centerX,
-          y: rowY - 8,
-          rx: approxW / 2 + 10,
-          ry: 36,
+          y: box.y - 16,
+          rx: Math.max(28, box.width / 2 + 12),
+          ry: 28,
         });
       }
       if (tok.marks.includes('underline') || tok.marks.includes('subject') || tok.marks.includes('focus')) {
@@ -378,42 +500,31 @@ export function synthesizeWhiteboardStrokes(
           id: `${stepIdPrefix}_und_${tIdx}`,
           kind: 'underline',
           color: tok.marks.includes('focus') ? 'amber' : 'coral',
-          x: cursorX,
-          y: rowY + 24,
-          x2: cursorX + approxW,
-          y2: rowY + 24,
+          x: box.x,
+          y: box.y + 8,
+          x2: box.x + box.width,
+          y2: box.y + 8,
         });
       }
-      cursorX += approxW + 18;
     });
 
-    if (sIdx === 0 && ruleTag) {
-      strokes.push({
-        id: `${stepIdPrefix}_rule`,
-        kind: 'note',
-        color: 'indigo',
-        x: Math.min(cursorX + 20, 620),
-        y: rowY,
-        text: ruleTag,
-        size: 'md',
-      });
-    }
-    rowY += 155;
+    rowY = endY + 95;
   });
 
-  links.slice(0, 3).forEach((lnk, idx) => {
+  links.slice(0, 2).forEach((lnk, idx) => {
+    const ly = Math.min(520, rowY + idx * 48);
     strokes.push({
       id: `auto_lnk_${idx}`,
       kind: 'note',
       color: 'indigo',
-      x: 90,
-      y: Math.min(880, rowY + idx * 75),
-      text: lnk.label,
+      x: 68,
+      y: ly,
+      text: lnk.label.slice(0, 42),
       size: 'md',
     });
   });
 
-  return strokes;
+  return normalizeBoardStrokes(strokes);
 }
 
 export function createEmptyScene(): RenderedScene {
@@ -796,11 +907,12 @@ export class EktaClassroomController {
       }
     }
 
+    const effectiveRuleTag = step.ruleTag ?? (isReplace ? undefined : this.state.scene.ruleTag);
     const incomingStrokes: WhiteboardStroke[] =
       step.strokes && step.strokes.length > 0
-        ? step.strokes
-        : sentences.length > 0
-          ? synthesizeWhiteboardStrokes(sentences, links, step.ruleTag ?? (isReplace ? undefined : this.state.scene.ruleTag))
+        ? normalizeBoardStrokes(step.strokes)
+        : (sentences.length > 0 || icons.length > 0)
+          ? synthesizeWhiteboardStrokes(sentences, links, effectiveRuleTag, icons, arrows)
           : [];
     const mergedStrokes: WhiteboardStroke[] =
       step.strokes && step.strokes.length > 0
@@ -1260,6 +1372,83 @@ export function buildDynamicStepFromUtterance(
     };
   }
 
+  // Case: Visual Diagram Request / Educational Illustration (draw real diagram, not spoken prose!)
+  const diagramRules: Array<{ regex: RegExp; key: string; title: string; label: string; extra?: WhiteboardStroke[] }> = [
+    {
+      regex: /\b(water\s*cycle|evaporation|condensation|precipitation)\b/i,
+      key: 'water_cycle',
+      title: 'Water Cycle',
+      label: 'Evap -> Cloud -> Rain',
+      extra: [
+        { id: `wc_h_${seq}`, kind: 'note', color: 'indigo', x: 560, y: 150, text: '1. Evaporation', size: 'md' },
+        { id: `wc_c_${seq}`, kind: 'note', color: 'coral', x: 560, y: 230, text: '2. Condensation', size: 'md' },
+        { id: `wc_r_${seq}`, kind: 'note', color: 'emerald', x: 560, y: 310, text: '3. Rain', size: 'md' },
+      ],
+    },
+    {
+      regex: /\b(tense\s*timeline|past.*present.*future|tenses?\s*chart)\b/i,
+      key: 'timeline',
+      title: 'Tense Timeline',
+      label: 'Past   Now   Future',
+      extra: [
+        { id: `tm_p_${seq}`, kind: 'note', color: 'coral', x: 150, y: 365, text: 'Past (V2)', size: 'md' },
+        { id: `tm_n_${seq}`, kind: 'note', color: 'emerald', x: 410, y: 365, text: 'Now (V1)', size: 'md' },
+        { id: `tm_f_${seq}`, kind: 'note', color: 'indigo', x: 680, y: 365, text: 'Future (will)', size: 'md' },
+      ],
+    },
+    { regex: /\b(draw|banao|sketch|diagram)\b.*\b(house|home|ghar)\b|\b(house|ghar)\s*(draw|banao)\b/i, key: 'house', title: 'House Diagram', label: 'House Sketch' },
+    { regex: /\b(draw|banao|sketch|diagram)\b.*\b(tree|plant|ped)\b|\b(tree|ped)\s*(draw|banao)\b/i, key: 'tree', title: 'Tree Diagram', label: 'Roots -> Trunk -> Leaves' },
+    { regex: /\b(draw|banao|sketch|diagram)\b.*\b(sun|suraj)\b/i, key: 'sun', title: 'Sun Diagram', label: 'Solar Light' },
+    { regex: /\b(draw|banao|sketch|diagram)\b.*\b(earth|globe|world)\b/i, key: 'earth', title: 'Earth Diagram', label: 'Planet Earth' },
+    { regex: /\b(draw|banao|sketch|diagram)\b.*\b(clock|time|ghadi)\b/i, key: 'clock', title: 'Clock', label: 'Time Practice' },
+    { regex: /\b(draw|banao|sketch|diagram)\b.*\b(heart|dil)\b/i, key: 'heart', title: 'Heart Diagram', label: 'Heart' },
+    { regex: /\b(draw|banao|sketch|diagram)\b.*\b(atom|molecule|science)\b/i, key: 'atom', title: 'Atom Structure', label: 'Nucleus + Orbits' },
+    { regex: /\b(draw|banao|sketch|diagram)\b.*\b(triangle|pythagoras|geometry)\b/i, key: 'triangle', title: 'Right Triangle', label: 'a^2 + b^2 = c^2' },
+    { regex: /\b(draw|banao|sketch|diagram)\b.*\b(chart|bar\s*graph|graph)\b/i, key: 'bar_chart', title: 'Bar Graph', label: 'Visual Comparison' },
+    { regex: /\b(draw|banao|sketch|diagram)\b.*\b(brain|mind)\b/i, key: 'brain', title: 'Brain Diagram', label: 'Focus & Memory' },
+    { regex: /\b(draw|banao|sketch|diagram)\b.*\b(flower|rose)\b/i, key: 'flower', title: 'Flower Diagram', label: 'Petals + Stem' },
+  ];
+
+  for (const rule of diagramRules) {
+    if (rule.regex.test(clean)) {
+      const hasRightColumnNotes = Boolean(rule.extra && rule.extra.length > 0);
+      const strokes: WhiteboardStroke[] = [
+        { id: `d_title_${seq}`, kind: 'note', color: 'indigo', x: 70, y: 72, text: rule.title, size: 'md' },
+        {
+          id: `d_fig_${seq}`,
+          kind: 'diagram',
+          diagramKey: rule.key,
+          color: 'indigo',
+          x: hasRightColumnNotes ? 290 : 490,
+          y: hasRightColumnNotes ? 250 : 240,
+          rx: 105,
+        },
+        ...(rule.extra ?? [
+          { id: `d_lbl_${seq}`, kind: 'note', color: 'ink', x: 320, y: 440, text: rule.label, size: 'md' },
+        ]),
+      ];
+      return {
+        step: {
+          seq,
+          scene: `diagram_${rule.key}`,
+          mode: 'replace',
+          baseRevision: 0,
+          layout: 'A',
+          title: rule.title,
+          say: rule.label,
+          caption: rule.label,
+          clearBoard: true,
+          ops: [],
+          strokes,
+        },
+        graderMeta: {
+          skill: 'diagram',
+          exampleId: `diag_${rule.key}_${seq}`,
+        },
+      };
+    }
+  }
+
   // Case: Equation / Math step (e.g. "2x + 3 = 11")
   const eqMatch = clean.match(/([0-9a-zA-Z]+\s*[+\-*/]\s*[0-9a-zA-Z]+\s*=\s*[0-9a-zA-Z]+|[0-9a-zA-Z]+\s*=\s*[0-9a-zA-Z]+)/);
   if (eqMatch) {
@@ -1272,14 +1461,14 @@ export function buildDynamicStepFromUtterance(
         baseRevision: 0,
         layout: 'B',
         title: 'Live Whiteboard',
-        say: clean,
-        caption: clean,
+        say: eq,
+        caption: eq,
         clearBoard: true,
         ops: [],
         strokes: [
-          { id: `eq_w_${seq}`, kind: 'write', color: 'ink', x: 80, y: 170, text: eq, size: 'lg' },
-          { id: `eq_c_${seq}`, kind: 'circle', color: 'coral', x: 200, y: 156, rx: 56, ry: 34 },
-          { id: `eq_n_${seq}`, kind: 'note', color: 'indigo', x: 480, y: 170, text: eq.includes('+') ? 'outside first' : 'solve step', size: 'md' },
+          { id: `eq_w_${seq}`, kind: 'write', color: 'ink', x: 76, y: 180, text: eq, size: 'lg' },
+          { id: `eq_c_${seq}`, kind: 'circle', color: 'coral', x: 190, y: 162, rx: 52, ry: 32 },
+          { id: `eq_n_${seq}`, kind: 'note', color: 'indigo', x: 76, y: 290, text: eq.includes('+') ? 'Move constant to right' : 'Solve step by step', size: 'md' },
         ],
       },
       graderMeta: {
@@ -1289,15 +1478,20 @@ export function buildDynamicStepFromUtterance(
     };
   }
 
-  // Case: Direct/Indirect or Active/Passive or any new dynamic sentence
-  if (quoted || /\b(said|repaired|kicked|wrote|writes|will|would|meaning|example|rule|verb|tense)\b/i.test(clean)) {
-    const isDirectQuoteWithSpeaker = /\bsaid\b/i.test(clean) && Boolean(quoted);
+  // Case: Explicit Direct/Indirect, Active/Passive, OR Quoted Example ONLY
+  // NEVER dump raw conversational Hinglish/English speech onto the board!
+  const isConversationalFiller =
+    /^(achha|accha|haan|han|okay|ok|dekho|beta|suno|listen|chalo|samjho|batao|toh|matlab|well|so\s|now\s|let'?s\s|aap|ham|hum|tum|main|mai|ji\s)/i.test(
+      clean
+    );
+
+  if (quoted || (!isConversationalFiller && clean.split(/\s+/).length <= 8 && /\b(said|repaired|kicked|wrote|writes|will|would|was|were)\b/i.test(clean))) {
+    const isDirectQuoteWithSpeaker = /\bsaid\b/i.test(clean) && Boolean(quoted) && clean.split(/\s+/).length <= 12;
     const targetSentence = isDirectQuoteWithSpeaker ? clean : (quoted || clean);
-    const words = targetSentence.split(/\s+/).slice(0, 18);
+    const words = targetSentence.split(/\s+/).slice(0, 12);
     const ops: BoardOperation[] = [
       ['sentence', 'dyn_line', words.map((w, i) => [`w${i + 1}`, w])],
     ];
-    // Highlight key grammar tokens dynamically (subject, modal/verb)
     if (words.length > 0) ops.push(['mark', 'w1', 'subject']);
     const verbIdx = words.findIndex((w, i) => i > 0 && /^(will|would|was|were|is|are|repaired|kicked|writes|wrote|am)$/i.test(w.replace(/[.,!?“”"']/g, '')));
     if (verbIdx >= 0) {
@@ -1312,8 +1506,8 @@ export function buildDynamicStepFromUtterance(
         layout: 'B',
         title: lower.includes('said') ? 'Direct → Indirect Speech' : 'Follow the Change',
         ruleTag: lower.includes('will') ? 'will → would' : undefined,
-        say: clean,
-        caption: clean,
+        say: targetSentence,
+        caption: targetSentence,
         ops,
       },
       graderMeta: {

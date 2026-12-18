@@ -133,7 +133,8 @@ function compileStrokesToVectorPaths(strokes: WhiteboardStroke[]): CompiledVecto
         break;
       }
       case 'diagram': {
-        out.push(...buildDiagramStrokes(s.id, s.diagramKey || 'lightbulb', x, y, 120));
+        const diagSize = s.rx ? Math.max(80, Math.min(240, s.rx * 2)) : 140;
+        out.push(...buildDiagramStrokes(s.id, s.diagramKey || 'lightbulb', x, y, diagSize));
         break;
       }
       case 'path': {
@@ -207,12 +208,14 @@ const EktaClassroomBoard: React.FC<EktaClassroomBoardProps> = ({
     [visibleStrokes]
   );
 
-  // Reset cursor only on board replacement / clear; smoothly extend on patches
+  const prevTotalArcRef = useRef(0);
+  // Reset cursor only on fresh board replacement / wipe; extend smoothly on patches
   useEffect(() => {
-    if (visibleStrokes.length === 0 || scene.revision <= 1) {
+    if (visibleStrokes.length === 0 || scene.revision <= 1 || totalArcLength < prevTotalArcRef.current) {
       setDrawnLength(0);
     }
-  }, [scene.revision, visibleStrokes.length]);
+    prevTotalArcRef.current = totalArcLength;
+  }, [scene.revision, visibleStrokes.length, totalArcLength]);
 
   // Continuous 60fps stroke-by-stroke pen drawing loop
   useEffect(() => {
@@ -227,7 +230,7 @@ const EktaClassroomBoard: React.FC<EktaClassroomBoardProps> = ({
     }
     if (drawnLength >= totalArcLength) return;
 
-    const pxPerSec = 420; // crisp smooth real-time writing speed
+    const pxPerSec = Math.max(460, Math.min(1100, totalArcLength / 1.9));
     let lastTs = performance.now();
 
     const tick = (now: number) => {

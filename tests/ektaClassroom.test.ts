@@ -405,3 +405,46 @@ test('Real-time Gemini draw_on_board strokes (math + incremental patch) & equati
   assert.equal(res2.accepted, true);
   assert.equal(ctrl.getState().scene.strokes.length, 6);
 });
+
+test('Speech filter prevents raw conversational dumps while drawing diagrams & Layout A icons cleanly', () => {
+  store.clear();
+  // 1. Conversational Hinglish monologue must NOT be dumped onto the whiteboard
+  const chatty = buildDynamicStepFromUtterance(
+    'Achha beta dekho tense ka rule bahut zaroori hota hai samajhne ke liye aaj hum practice karenge.',
+    1
+  );
+  assert.equal(chatty, null);
+
+  // 2. Diagram request draws a real vector diagram stroke inside canvas bounds
+  const diag = buildDynamicStepFromUtterance('Draw the water cycle on the board.', 2);
+  assert.ok(diag);
+  assert.equal(diag.step.layout, 'A');
+  assert.ok(diag.step.strokes?.some((s) => s.kind === 'diagram' && s.diagramKey === 'water_cycle'));
+
+  // 3. Layout A icon+arrow ops synthesize real diagram + arrow strokes within viewBox (y <= 535)
+  const ctrl = new EktaClassroomController();
+  ctrl.startSession({ callId: 'c_diag', profileId: EKTA_PROFILE_ID, accountId: 'student_a' });
+  const res = ctrl.applyStepEnvelope({
+    callId: 'c_diag',
+    epoch: ctrl.getState().epoch,
+    turnId: 'd_diag',
+    step: {
+      seq: 1,
+      scene: 'cycle',
+      mode: 'replace',
+      baseRevision: 0,
+      layout: 'A',
+      say: 'Communication flows from teacher to student.',
+      ops: [
+        ['icon', 'teacher', 'teacher'],
+        ['icon', 'student', 'student'],
+        ['arrow', 'teacher', 'student', 'Message'],
+      ],
+    },
+  });
+  assert.equal(res.accepted, true);
+  const strokes = ctrl.getState().scene.strokes;
+  assert.ok(strokes.some((s) => s.kind === 'diagram' && s.diagramKey === 'teacher'));
+  assert.ok(strokes.some((s) => s.kind === 'arrow'));
+  assert.ok(strokes.every((s) => (s.y ?? 0) <= 535 && (s.y2 ?? 0) <= 535));
+});

@@ -483,6 +483,49 @@ export function hasNonAsciiDevanagari(text: string): boolean {
  * using proportional glyphs (A-Z, a-z, 0-9, math/punctuation). Falls back cleanly
  * for Devanagari scripts so ligature clusters stay intact.
  */
+export function measureHandwritingWidth(text: string, scalePx = 56): number {
+  if (!text) return 0;
+  if (hasNonAsciiDevanagari(text)) {
+    return Math.max(32, text.length * scalePx * 0.45);
+  }
+  return Array.from(text).reduce((acc, ch) => {
+    const def = HANDWRITING_GLYPHS[ch] ?? HANDWRITING_GLYPHS[ch.toUpperCase()] ?? { advance: 0.44, strokes: [] };
+    return acc + def.advance * scalePx;
+  }, 0);
+}
+
+export interface WrappedTokenBox {
+  word: string;
+  x: number;
+  y: number;
+  width: number;
+}
+
+export function layoutSentenceTokens(
+  words: string[],
+  startX: number,
+  startY: number,
+  scalePx = 54,
+  maxX = 910
+): { boxes: WrappedTokenBox[]; endY: number } {
+  const spaceW = (HANDWRITING_GLYPHS[' ']?.advance ?? 0.34) * scalePx;
+  let curX = startX;
+  let curY = startY;
+  const boxes: WrappedTokenBox[] = [];
+
+  words.forEach((word, idx) => {
+    const width = Math.max(24, measureHandwritingWidth(word, scalePx));
+    if (curX > startX && curX + width > maxX) {
+      curX = startX;
+      curY += scalePx * 1.18;
+    }
+    boxes.push({ word, x: curX, y: curY, width });
+    curX += width + (idx < words.length - 1 ? spaceW : 0);
+  });
+
+  return { boxes, endY: curY };
+}
+
 export function compileHandwritingString(params: {
   idPrefix: string;
   text: string;
@@ -690,7 +733,43 @@ export function buildDiagramStrokes(
     };
   };
 
-  switch (diagramKey) {
+  const normalizedKey = diagramKey.toLowerCase().trim().replace(/[\s-]+/g, '_');
+  const aliasMap: Record<string, string> = {
+    water: 'water_cycle',
+    hydrologic_cycle: 'water_cycle',
+    rain_cycle: 'water_cycle',
+    rain: 'cloud',
+    home: 'house',
+    ghar: 'house',
+    plant: 'tree',
+    ped: 'tree',
+    globe: 'earth',
+    world: 'earth',
+    planet: 'earth',
+    time: 'clock',
+    tense_timeline: 'timeline',
+    tense: 'timeline',
+    tenses: 'timeline',
+    science: 'atom',
+    physics: 'atom',
+    chemistry: 'atom',
+    math: 'triangle',
+    geometry: 'triangle',
+    chart: 'bar_chart',
+    graph: 'bar_chart',
+    envelope: 'message',
+    mail: 'message',
+    idea: 'lightbulb',
+    bulb: 'lightbulb',
+    mind: 'brain',
+    love: 'heart',
+    dil: 'heart',
+    rose: 'flower',
+    kitab: 'book',
+  };
+  const resolvedKey = aliasMap[normalizedKey] || normalizedKey;
+
+  switch (resolvedKey) {
     case 'teacher':
       return [
         make('head', [[0.5, 0.14], [0.34, 0.22], [0.35, 0.40], [0.5, 0.46], [0.65, 0.40], [0.66, 0.22], [0.5, 0.14]], 'ink'),
@@ -715,13 +794,127 @@ export function buildDiagramStrokes(
       return [
         make('bulb', [[0.36, 0.60], [0.24, 0.40], [0.34, 0.18], [0.50, 0.14], [0.66, 0.18], [0.76, 0.40], [0.64, 0.60], [0.36, 0.60]], 'amber'),
         make('base', [[0.40, 0.72], [0.60, 0.72]], 'ink'),
-        make('rays', [[0.14, 0.34], [0.22, 0.38]], 'amber', 3.2),
+        make('rays1', [[0.14, 0.34], [0.22, 0.38]], 'amber', 3.2),
+        make('rays2', [[0.86, 0.34], [0.78, 0.38]], 'amber', 3.2),
+        make('rays3', [[0.50, 0.04], [0.50, 0.11]], 'amber', 3.2),
       ];
     case 'calendar':
       return [
         make('box', [[0.18, 0.24], [0.82, 0.24], [0.82, 0.84], [0.18, 0.84], [0.18, 0.24]], 'coral'),
         make('top', [[0.18, 0.40], [0.82, 0.40]], 'ink'),
         make('line', [[0.32, 0.62], [0.68, 0.62]], 'emerald'),
+      ];
+    case 'clock':
+      return [
+        make('rim', [[0.50, 0.12], [0.22, 0.24], [0.12, 0.50], [0.22, 0.76], [0.50, 0.88], [0.78, 0.76], [0.88, 0.50], [0.78, 0.24], [0.50, 0.12]], 'indigo'),
+        make('hands', [[0.50, 0.26], [0.50, 0.50], [0.70, 0.50]], 'coral'),
+      ];
+    case 'book':
+      return [
+        make('left_page', [[0.12, 0.24], [0.48, 0.28], [0.48, 0.82], [0.12, 0.78], [0.12, 0.24]], 'indigo'),
+        make('right_page', [[0.88, 0.24], [0.52, 0.28], [0.52, 0.82], [0.88, 0.78], [0.88, 0.24]], 'indigo'),
+        make('lines1', [[0.20, 0.42], [0.40, 0.44]], 'ink', 2.8),
+        make('lines2', [[0.60, 0.44], [0.80, 0.42]], 'ink', 2.8),
+      ];
+    case 'house':
+      return [
+        make('roof', [[0.12, 0.48], [0.50, 0.14], [0.88, 0.48]], 'coral'),
+        make('walls', [[0.20, 0.48], [0.20, 0.88], [0.80, 0.88], [0.80, 0.48]], 'ink'),
+        make('door', [[0.42, 0.88], [0.42, 0.60], [0.58, 0.60], [0.58, 0.88]], 'indigo'),
+        make('win', [[0.26, 0.58], [0.36, 0.58], [0.36, 0.70], [0.26, 0.70], [0.26, 0.58]], 'emerald', 3.0),
+      ];
+    case 'tree':
+      return [
+        make('trunk', [[0.44, 0.90], [0.46, 0.54], [0.54, 0.54], [0.56, 0.90]], 'amber'),
+        make('canopy', [[0.50, 0.12], [0.22, 0.26], [0.18, 0.48], [0.36, 0.58], [0.64, 0.58], [0.82, 0.48], [0.78, 0.26], [0.50, 0.12]], 'emerald'),
+      ];
+    case 'sun':
+      return [
+        make('core', [[0.50, 0.28], [0.34, 0.36], [0.28, 0.50], [0.36, 0.66], [0.50, 0.72], [0.66, 0.64], [0.72, 0.50], [0.64, 0.34], [0.50, 0.28]], 'amber'),
+        make('r1', [[0.50, 0.08], [0.50, 0.20]], 'coral', 3.4),
+        make('r2', [[0.50, 0.80], [0.50, 0.92]], 'coral', 3.4),
+        make('r3', [[0.08, 0.50], [0.20, 0.50]], 'coral', 3.4),
+        make('r4', [[0.80, 0.50], [0.92, 0.50]], 'coral', 3.4),
+        make('r5', [[0.20, 0.20], [0.29, 0.29]], 'amber', 3.2),
+        make('r6', [[0.80, 0.20], [0.71, 0.29]], 'amber', 3.2),
+      ];
+    case 'cloud':
+      return [
+        make('puff', [[0.24, 0.66], [0.14, 0.58], [0.18, 0.42], [0.34, 0.36], [0.46, 0.24], [0.64, 0.28], [0.76, 0.42], [0.86, 0.54], [0.78, 0.66], [0.24, 0.66]], 'indigo'),
+        make('drop1', [[0.34, 0.74], [0.30, 0.86]], 'indigo', 3.2),
+        make('drop2', [[0.50, 0.74], [0.46, 0.86]], 'indigo', 3.2),
+        make('drop3', [[0.66, 0.74], [0.62, 0.86]], 'indigo', 3.2),
+      ];
+    case 'water_cycle':
+      return [
+        make('sun', [[0.18, 0.16], [0.11, 0.22], [0.14, 0.32], [0.24, 0.32], [0.27, 0.22], [0.18, 0.16]], 'amber'),
+        make('cloud', [[0.52, 0.28], [0.42, 0.22], [0.48, 0.12], [0.64, 0.12], [0.74, 0.20], [0.70, 0.28], [0.52, 0.28]], 'indigo'),
+        make('rain1', [[0.54, 0.34], [0.51, 0.52]], 'indigo', 3.0),
+        make('rain2', [[0.64, 0.34], [0.61, 0.52]], 'indigo', 3.0),
+        make('sea', [[0.10, 0.80], [0.30, 0.74], [0.50, 0.82], [0.70, 0.74], [0.90, 0.80]], 'emerald'),
+        make('evap1', [[0.26, 0.70], [0.24, 0.54], [0.28, 0.40]], 'coral', 3.2),
+        make('evap2', [[0.23, 0.46], [0.28, 0.40], [0.33, 0.46]], 'coral', 3.2),
+      ];
+    case 'earth':
+      return [
+        make('globe', [[0.50, 0.12], [0.20, 0.24], [0.12, 0.50], [0.22, 0.78], [0.50, 0.88], [0.78, 0.76], [0.88, 0.50], [0.78, 0.22], [0.50, 0.12]], 'indigo'),
+        make('cont1', [[0.32, 0.30], [0.46, 0.36], [0.44, 0.56], [0.28, 0.54], [0.32, 0.30]], 'emerald', 3.4),
+        make('cont2', [[0.60, 0.44], [0.74, 0.48], [0.68, 0.68], [0.56, 0.62], [0.60, 0.44]], 'emerald', 3.4),
+      ];
+    case 'heart':
+      return [
+        make('heart', [[0.50, 0.32], [0.36, 0.18], [0.18, 0.26], [0.18, 0.48], [0.50, 0.84], [0.82, 0.48], [0.82, 0.26], [0.64, 0.18], [0.50, 0.32]], 'coral'),
+      ];
+    case 'atom':
+      return [
+        make('orb1', [[0.14, 0.50], [0.32, 0.32], [0.68, 0.32], [0.86, 0.50], [0.68, 0.68], [0.32, 0.68], [0.14, 0.50]], 'indigo', 3.2),
+        make('orb2', [[0.50, 0.14], [0.68, 0.32], [0.68, 0.68], [0.50, 0.86], [0.32, 0.68], [0.32, 0.32], [0.50, 0.14]], 'emerald', 3.2),
+        make('nucleus', [[0.46, 0.48], [0.54, 0.48], [0.50, 0.54], [0.46, 0.48]], 'coral', 5.0),
+      ];
+    case 'triangle':
+      return [
+        make('tri', [[0.16, 0.82], [0.50, 0.16], [0.84, 0.82], [0.16, 0.82]], 'indigo'),
+        make('right_angle', [[0.45, 0.82], [0.45, 0.72], [0.55, 0.72]], 'coral', 3.0),
+      ];
+    case 'bar_chart':
+      return [
+        make('axes', [[0.14, 0.16], [0.14, 0.84], [0.88, 0.84]], 'ink'),
+        make('b1', [[0.24, 0.84], [0.24, 0.56], [0.36, 0.56], [0.36, 0.84]], 'indigo'),
+        make('b2', [[0.44, 0.84], [0.44, 0.34], [0.56, 0.34], [0.56, 0.84]], 'emerald'),
+        make('b3', [[0.64, 0.84], [0.64, 0.22], [0.76, 0.22], [0.76, 0.84]], 'coral'),
+      ];
+    case 'timeline':
+      return [
+        make('axis', [[0.08, 0.52], [0.92, 0.52]], 'ink'),
+        make('head', [[0.82, 0.42], [0.92, 0.52], [0.82, 0.62]], 'ink'),
+        make('past', [[0.22, 0.38], [0.22, 0.66]], 'coral'),
+        make('now', [[0.50, 0.34], [0.50, 0.70]], 'emerald'),
+        make('fut', [[0.76, 0.38], [0.76, 0.66]], 'indigo'),
+      ];
+    case 'flower':
+      return [
+        make('stem', [[0.50, 0.52], [0.50, 0.90]], 'emerald'),
+        make('petals', [[0.50, 0.16], [0.66, 0.26], [0.68, 0.44], [0.50, 0.54], [0.32, 0.44], [0.34, 0.26], [0.50, 0.16]], 'coral'),
+        make('center', [[0.46, 0.34], [0.54, 0.34], [0.50, 0.40], [0.46, 0.34]], 'amber', 5.0),
+      ];
+    case 'star':
+      return [
+        make('star', [[0.50, 0.12], [0.61, 0.38], [0.88, 0.40], [0.67, 0.58], [0.74, 0.86], [0.50, 0.70], [0.26, 0.86], [0.33, 0.58], [0.12, 0.40], [0.39, 0.38], [0.50, 0.12]], 'amber'),
+      ];
+    case 'brain':
+      return [
+        make('left', [[0.50, 0.20], [0.28, 0.22], [0.16, 0.44], [0.22, 0.72], [0.46, 0.76], [0.50, 0.20]], 'indigo'),
+        make('right', [[0.50, 0.20], [0.72, 0.22], [0.84, 0.44], [0.78, 0.72], [0.54, 0.76]], 'coral'),
+      ];
+    case 'message':
+      return [
+        make('env', [[0.14, 0.26], [0.86, 0.26], [0.86, 0.76], [0.14, 0.76], [0.14, 0.26]], 'indigo'),
+        make('flap', [[0.14, 0.26], [0.50, 0.54], [0.86, 0.26]], 'coral'),
+      ];
+    case 'phone':
+      return [
+        make('body', [[0.30, 0.14], [0.70, 0.14], [0.70, 0.86], [0.30, 0.86], [0.30, 0.14]], 'indigo'),
+        make('screen', [[0.36, 0.24], [0.64, 0.24], [0.64, 0.72], [0.36, 0.72], [0.36, 0.24]], 'emerald', 2.8),
       ];
     default:
       return [

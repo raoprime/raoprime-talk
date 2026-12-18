@@ -104,17 +104,17 @@ const EMIT_BOARD_STEP_DECLARATION = {
 const DRAW_ON_BOARD_DECLARATION = {
   name: 'draw_on_board',
   description:
-    'Draw directly in real time on Ekta Maam live whiteboard canvas using a moving marker pen while speaking. Use normalized coordinates x=0..1000, y=0..540. Draw step-by-step equations, sentences, circles, underlines, strikes, arrows, margin notes, and freehand path sketches.',
+    'Draw directly in real time on Ekta Maam live whiteboard canvas using a moving marker pen while speaking. Canvas coordinates: x=40..940, y=50..520. Use kind="diagram" (with diagramKey) or kind="path" for drawings/illustrations, plus concise 2-6 word labels/formulas/circles/underlines/strikes/arrows. NEVER write full spoken sentences.',
   parameters: {
     type: Type.OBJECT,
     properties: {
-      clearBoard: { type: Type.BOOLEAN, description: 'true to wipe board for a fresh topic/example; false to keep drawing on current board' },
+      clearBoard: { type: Type.BOOLEAN, description: 'true to wipe board for a fresh topic/example; false to keep adding strokes on current board' },
       title: { type: Type.STRING, description: 'Short whiteboard header title' },
       say: { type: Type.STRING, description: 'Spoken Hinglish/English phrase matching what you are drawing right now' },
       strokesJson: {
         type: Type.STRING,
         description:
-          'JSON array of strokes: [{"id":"s1","kind":"write"|"note"|"circle"|"underline"|"strike"|"arrow"|"path","color":"ink"|"indigo"|"coral"|"emerald"|"amber","x":80,"y":130,"x2":240,"y2":130,"rx":55,"ry":34,"text":"2x + 3 = 11","points":[{"x":10,"y":20}]}]',
+          'JSON array of strokes inside x=40..940, y=50..520: [{"id":"s1","kind":"write"|"note"|"circle"|"underline"|"strike"|"arrow"|"path"|"diagram","diagramKey":"water_cycle"|"house"|"tree"|"sun"|"cloud"|"earth"|"clock"|"book"|"heart"|"atom"|"triangle"|"bar_chart"|"timeline"|"flower"|"star"|"brain"|"teacher"|"student"|"lightbulb"|"calendar","color":"ink"|"indigo"|"coral"|"emerald"|"amber","x":280,"y":240,"x2":520,"y2":240,"rx":100,"ry":34,"text":"2x + 3 = 11","points":[{"x":120,"y":200}]}]',
       },
     },
     required: ['strokesJson', 'say'],
@@ -123,13 +123,17 @@ const DRAW_ON_BOARD_DECLARATION = {
 
 const EKTA_CLASSROOM_TOOL_GUIDANCE = `
 --- EKTA LIVE VISUAL CLASSROOM & REAL-TIME WHITEBOARD ---
-You have an interactive live whiteboard canvas right above your captions.
-CRITICAL REAL-TIME DRAWING RULES:
-- Whenever you explain or solve ANYTHING (English grammar, math/algebra steps like "2x + 3 = 11", active/passive, direct/indirect, error repair, vocabulary, reading, or communication diagrams), IMMEDIATELY call draw_on_board (for freehand whiteboard writing/circling/underlining/arrows/sketches) or emit_board_step BEFORE or AS you speak!
-- Draw incrementally step-by-step: write line 1, circle key parts in coral, add short indigo side notes (e.g. "outside first", "didnt + V1"), underline important steps — the student watches your purple marker pen draw live as you talk.
-- NEVER keep an old example on screen when the student asks for a new sentence or topic: set clearBoard=true or mode="replace".
-- Keep each spoken turn concise (1-2 ideas). Speak natural Hinglish; never read tool names or JSON aloud.
-- On student interruption ("ruko", "wait", "ek minute"), stop immediately and freeze where you are.
+You have an interactive live whiteboard canvas right above your captions (x=40..940, y=50..520).
+CRITICAL WHITEBOARD RULES (SPEECH vs BOARD):
+1. NEVER write your spoken Hinglish/English explanation or filler sentences onto the board! What you SAY stays in voice; the board is ONLY for visual diagrams, sketches, formulas, keywords (2-6 words), and clean examples.
+2. Whenever the student asks to draw/explain a concept ("diagram banao", "draw house/water cycle/tree/atom/tenses/cycle"), explain math ("2x + 3 = 11"), or teach a grammar rule/example, IMMEDIATELY call draw_on_board with:
+   - kind:"diagram" + diagramKey (or custom freehand kind:"path" point arrays for any custom shape!)
+   - kind:"arrow" connecting elements
+   - short 1-4 word labels (kind:"note"), equations/examples (kind:"write"), and coral highlight circles/underlines/strikes.
+3. Keep all coordinates cleanly inside x=50..920 and y=60..515 so nothing clips off-screen or overlaps.
+4. Set clearBoard=true whenever starting a brand-new topic or example; set clearBoard=false when adding the next step or annotation onto the current drawing.
+5. Keep each spoken turn natural and concise (1-2 ideas). Never read tool names or JSON aloud.
+6. On student interruption ("ruko", "wait", "ek minute"), stop immediately and freeze where you are.
 `;
 
 const REMOTE_CALL_PRESENCE_LAYER = `
@@ -1042,17 +1046,18 @@ Do NOT wait in silence or say generic robot phrases like "How can I help you?". 
               activeModelTurnTextRef.current += outputTranscript;
               const liveText = activeModelTurnTextRef.current.replace(/[ \t\r\n]+/g, ' ').trim();
               setLiveAiCaption(liveText);
-              // Live streaming whiteboard fallback mid-speech at phrase boundaries when Gemini hasn't called draw_on_board yet
+              // Only update whiteboard during speech if Gemini didn't call a tool AND structured visual/diagram content is detected (avoid wiping/restarting mid-turn for same item)
               if (
                 personaRef.current?.id === EKTA_PROFILE_ID &&
                 isEktaClassroomEnabled() &&
                 !ektaToolCalledInTurnRef.current &&
                 /[.?!\n]$/.test(outputTranscript) &&
-                liveText.length >= 16
+                liveText.length >= 12
               ) {
                 const dyn = buildDynamicStepFromUtterance(liveText, ektaClassroomController.getState().lastSeq + 1);
-                if (dyn) {
-                  const st = ektaClassroomController.getState();
+                const st = ektaClassroomController.getState();
+                if (dyn && dyn.graderMeta?.exampleId !== st.currentExampleId) {
+                  ektaToolCalledInTurnRef.current = true;
                   ektaClassroomController.applyStepEnvelope(
                     { callId: st.callId, epoch: st.epoch, turnId: `stream_${Date.now()}`, step: dyn.step },
                     dyn.graderMeta

@@ -1,14 +1,15 @@
-{
-  "latestVersionCode": 38,
-  "latestVersionName": "3.0",
+﻿{
+  "latestVersionCode": 39,
+  "latestVersionName": "3.1",
   "minRequiredVersionCode": 1,
   "apkSizeMb": "6.3 MB",
   "publishedAt": "2026-12-18",
   "apkUrl": "https://raoprime-talk.pages.dev/android/raoprime-talk-latest.apk",
   "releaseNotes": [
-    "Raoprime Talk v3.0: Automatic high-quota Gemini chat routing with failover",
-    "Smooth scrollable Contact Info with circular Voice, Video & Virtual buttons",
-    "Larger Video, Voice & Options buttons in the chat top bar",
-    "Renamed Together Mode to Virtual Mode with a clear Start button"
+    "Full Explore Hub on Home: Pinned Astro Baba spotlight + 2x3 Category Rooms + Your Rooms",
+    "Dedicated Category Room screens with Chat, Voice & Video quick actions",
+    "Clean Chat screen: larger Video, Voice & 3-line Menu buttons with clutter moved inside menu",
+    "Featured Virtual Mode launch card on Calls tab with contact picker & Start button",
+    "Smooth single-scroll Info sheet + circular Voice, Video & Virtual buttons, auto high-quota chat routing"
   ]
 }

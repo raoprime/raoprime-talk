@@ -9,7 +9,7 @@
     "lint": "echo 'No lint errors'",
     "preview": "vite preview",
     "cap:sync": "npx cap sync",
-    "cap:sync:ios": "npx cap sync ios && node -e \"require('fs').rmSync('ios/App/App/public/android',{recursive:true,force:true})\"",
+    "cap:sync:ios": "npx cap sync ios && node -e \"const fs=require('fs');fs.rmSync('ios/App/App/public/android',{recursive:true,force:true});fs.rmSync('ios/App/App/public/ios',{recursive:true,force:true})\"",
     "cap:open:ios": "npx cap open ios",
     "cap:build": "vite build && npx cap sync android",
     "cap:open:android": "npx cap open android",

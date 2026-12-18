@@ -202,12 +202,12 @@ export const TogetherMode: React.FC<TogetherModeProps> = ({
         </div>
         <div className="flex flex-col">
           <span className="text-white text-xs font-semibold">{persona.name}</span>
-          <span className="text-white/60 text-[12px] font-medium">Together Mode</span>
+          <span className="text-white/60 text-[12px] font-medium">Virtual Mode</span>
         </div>
         <button 
           onClick={(e) => { e.stopPropagation(); onRestore?.(); }}
           className="min-w-[36px] min-h-[36px] p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors ml-1 flex items-center justify-center cursor-pointer"
-          title="Restore Together Mode"
+          title="Restore Virtual Mode"
         >
           <Maximize2 className="w-4 h-4" />
         </button>
@@ -265,8 +265,8 @@ export const TogetherMode: React.FC<TogetherModeProps> = ({
             else liveSession.setMode('minimized');
           }}
           className="min-w-[48px] min-h-[48px] px-3.5 py-2.5 rounded-2xl bg-black/70 backdrop-blur-xl border border-white/20 text-white hover:bg-black transition-all shadow-xl flex items-center gap-2 text-xs font-semibold cursor-pointer active:scale-95"
-          title="Minimize Together Mode"
-          aria-label="Minimize Together Mode"
+          title="Minimize Virtual Mode"
+          aria-label="Minimize Virtual Mode"
         >
           <Minimize2 className="w-5 h-5 text-white/90" />
           <span className="hidden sm:inline">Minimize</span>

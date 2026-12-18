@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import DepartmentIcon from './DepartmentIcon';
 import PersonaUsageCard from './PersonaUsageCard';
-import ChatModelSelectorCard from './ChatModelSelectorCard';
 import LiveEngineSelectorCard from './LiveEngineSelectorCard';
 import PersonaAvatar from './PersonaAvatar';
 import VerifiedBadge from './VerifiedBadge';
@@ -46,7 +45,7 @@ const ExpertProfileModal: React.FC<ExpertProfileModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh] animate-ios-scale-in"
+        className="apple-glass-modal w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh] animate-ios-scale-in"
       >
         {/* Header Bar */}
         <div className="px-5 py-3.5 flex justify-between items-center border-b border-[var(--border-subtle)]">
@@ -64,7 +63,7 @@ const ExpertProfileModal: React.FC<ExpertProfileModalProps> = ({
         </div>
 
         {/* Scrollable Content */}
-        <div className="p-5 overflow-y-auto space-y-5 custom-scrollbar">
+        <div className="flex-1 min-h-0 p-5 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y space-y-5 custom-scrollbar">
           {/* Avatar & Identity */}
           <div className="flex flex-col items-center text-center">
             <div className="mb-3">
@@ -92,10 +91,49 @@ const ExpertProfileModal: React.FC<ExpertProfileModalProps> = ({
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed mt-2.5 max-w-sm">
               {persona.description}
             </p>
+
+            {/* Circular Quick Call Actions */}
+            <div className="flex items-center justify-center gap-6 w-full mt-5">
+              <button
+                onClick={() => { onClose(); onStartVoice(persona); }}
+                className="flex flex-col items-center gap-1.5 group ios-press"
+                aria-label="Voice Call"
+              >
+                <span className="w-14 h-14 rounded-full bg-emerald-500/15 group-hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-500 flex items-center justify-center transition-colors">
+                  <Phone className="w-5 h-5" strokeWidth={2.1} />
+                </span>
+                <span className="text-[12px] font-semibold text-[var(--text-primary)]">Voice</span>
+              </button>
+
+              {onStartVideo && (
+                <button
+                  onClick={() => { onClose(); onStartVideo(persona); }}
+                  className="flex flex-col items-center gap-1.5 group ios-press"
+                  aria-label="Video Call"
+                >
+                  <span className="w-14 h-14 rounded-full bg-blue-500/15 group-hover:bg-blue-500/25 border border-blue-500/35 text-blue-500 flex items-center justify-center transition-colors">
+                    <Video className="w-5 h-5" strokeWidth={2.1} />
+                  </span>
+                  <span className="text-[12px] font-semibold text-[var(--text-primary)]">Video</span>
+                </button>
+              )}
+
+              {onStartTogether && (
+                <button
+                  onClick={() => { onClose(); onStartTogether(persona); }}
+                  className="flex flex-col items-center gap-1.5 group ios-press"
+                  aria-label="Virtual Mode"
+                >
+                  <span className="w-14 h-14 rounded-full bg-sky-500/15 group-hover:bg-sky-500/25 border border-sky-500/35 text-sky-400 flex items-center justify-center transition-colors">
+                    <UsersIcon className="w-5 h-5" strokeWidth={2.1} />
+                  </span>
+                  <span className="text-[12px] font-semibold text-[var(--text-primary)]">Virtual</span>
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Chat Model, Voice Engine & Daily Usage Telemetry */}
-          <ChatModelSelectorCard persona={persona} surface="app" />
+          {/* Voice Engine & Daily Usage Telemetry */}
           <LiveEngineSelectorCard surface="app" />
           <PersonaUsageCard persona={persona} surface="app" />
 
@@ -219,55 +257,18 @@ const ExpertProfileModal: React.FC<ExpertProfileModalProps> = ({
           )}
         </div>
 
-        {/* Bottom CTA Actions */}
-        <div className="p-4 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-2.5">
+        {/* Bottom Primary CTA */}
+        <div className="shrink-0 p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
           <button
             onClick={() => {
               onClose();
               onStartText(persona);
             }}
-            className="py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors ios-press"
+            className="w-full h-11 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors ios-press shadow-sm"
           >
-            <MessageSquare className="w-4 h-4" strokeWidth={2} />
-            <span>Message</span>
+            <MessageSquare className="w-4 h-4" strokeWidth={2.1} />
+            <span>Start Chat</span>
           </button>
-
-          <button
-            onClick={() => {
-              onClose();
-              onStartVoice(persona);
-            }}
-            className="py-2.5 px-4 rounded-xl bg-[var(--bg-surface-hover)] hover:bg-emerald-500/15 text-[var(--text-primary)] font-semibold text-xs flex items-center justify-center gap-2 border border-[var(--border-subtle)] transition-colors ios-press"
-          >
-            <Phone className="w-4 h-4 text-emerald-500" strokeWidth={2} />
-            <span>Voice Call</span>
-          </button>
-
-          {onStartVideo && (
-            <button
-              onClick={() => {
-                onClose();
-                onStartVideo(persona);
-              }}
-              className="py-2.5 px-4 rounded-xl bg-[var(--bg-surface-hover)] hover:bg-blue-500/15 text-[var(--text-primary)] font-semibold text-xs flex items-center justify-center gap-2 border border-[var(--border-subtle)] transition-colors ios-press"
-            >
-              <Video className="w-4 h-4 text-blue-500" strokeWidth={2} />
-              <span>Video Call</span>
-            </button>
-          )}
-
-          {onStartTogether && (
-            <button
-              onClick={() => {
-                onClose();
-                onStartTogether(persona);
-              }}
-              className="py-2.5 px-4 rounded-xl bg-[var(--bg-surface-hover)] hover:bg-indigo-500/15 text-[var(--text-primary)] font-semibold text-xs flex items-center justify-center gap-2 border border-[var(--border-subtle)] transition-colors ios-press"
-            >
-              <UsersIcon className="w-4 h-4 text-indigo-400" strokeWidth={2} />
-              <span>Together</span>
-            </button>
-          )}
         </div>
       </div>
     </div>

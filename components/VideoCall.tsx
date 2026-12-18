@@ -183,7 +183,7 @@ const VideoCall: React.FC<VideoCallProps> = ({ persona, onEnd, onMinimize, onRes
             className="h-10 px-4 rounded-full bg-white/[0.12] hover:bg-white/[0.18] text-white backdrop-blur-xl border border-white/[0.14] text-[13px] font-semibold inline-flex items-center gap-1.5 ios-press"
           >
             <Users className="w-4 h-4 text-[#0A84FF]" strokeWidth={2} />
-            <span>Together</span>
+            <span>Virtual</span>
           </button>
           <button
             onClick={() => liveSession.flipCamera()}

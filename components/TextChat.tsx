@@ -41,7 +41,9 @@ import {
   Heart,
   ChevronRight,
   Maximize2,
-  Minimize2
+  Minimize2,
+  Menu,
+  MessageSquare
 } from 'lucide-react';
 
 import { ChatMessage, Persona, ChatReplyTarget, MediaType, AiGroup } from '../types';
@@ -51,7 +53,13 @@ import { selectGroupResponders } from '../services/groupRouter';
 import { saveMessages, loadMessages } from '../services/chatStorage';
 import { getConversation, addMessage } from '../services/conversationMemory';
 import { API_KEY_UPDATED_EVENT, getActiveGeminiApiKey, getUserDeepSeekApiKey, requestApiKeySetup } from '../services/apiKeyService';
-import { CHAT_MODEL_UPDATED_EVENT, getChatModelForPersona } from '../services/chatModelService';
+import {
+  CHAT_MODEL_UPDATED_EVENT,
+  getAutoChatModelChain,
+  getChatModelForPersona,
+  isQuotaOrUnavailableError,
+  markModelCooldown,
+} from '../services/chatModelService';
 import { getCachedLiveConfig } from '../services/liveConfigService';
 import { getUserDisplayName, USER_NAME_UPDATED_EVENT } from '../services/profileNameService';
 import { streamDeepSeekChat } from '../services/deepSeekClient';
@@ -404,7 +412,7 @@ const TextChat: React.FC<TextChatProps> = ({
       const ai = new GoogleGenAI({ apiKey });
 
       const liveCfg = getCachedLiveConfig();
-      const model = getChatModelForPersona(persona.id) || liveCfg.textModels[0] || 'gemini-4-hydrogen';
+      const model = getChatModelForPersona(persona.id, liveCfg.textModels);
       const userName = getUserDisplayName();
       const userNameDirective = userName
         ? `\n--- USER NAME ---\nThe user's name is ${userName}. Address them naturally by name when appropriate.\n`
@@ -706,7 +714,7 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
         const responders = selectGroupResponders(membersPool, finalPromptText, messages.length, 3);
         const userName = getUserDisplayName();
         const liveCfg = getCachedLiveConfig();
-        const model = getChatModelForPersona(persona.id) || liveCfg.textModels[0] || 'gemini-4-hydrogen';
+        const groupModelChain = getAutoChatModelChain(liveCfg.textModels);
         const geminiKey = getActiveGeminiApiKey();
         const rosterSummary = membersPool.map((m) => `${m.name} (${m.role})`).join(', ');
         let runningMsgs: ChatMessage[] = [...messages, userMsg];
@@ -790,18 +798,35 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
             });
             currentParts.push({ text: outgoingTurnPrompt });
 
-            const result = await ai.models.generateContentStream({
-              model,
-              config: { systemInstruction: groupSysPrompt },
-              contents: [...contentsHistory, { role: 'user', parts: currentParts }],
-            });
-            for await (const chunk of result) {
-              const t = chunk.text;
-              if (t) {
-                turnText += t;
-                setMessages(prev => prev.map(m => m.id === turnMsgId ? { ...m, text: turnText, status: 'delivered' } : m));
+            let sentOk = false;
+            let lastGroupErr: unknown = null;
+            for (const candidateModel of groupModelChain) {
+              try {
+                const result = await ai.models.generateContentStream({
+                  model: candidateModel,
+                  config: { systemInstruction: groupSysPrompt },
+                  contents: [...contentsHistory, { role: 'user', parts: currentParts }],
+                });
+                turnText = '';
+                for await (const chunk of result) {
+                  const t = chunk.text;
+                  if (t) {
+                    turnText += t;
+                    setMessages(prev => prev.map(m => m.id === turnMsgId ? { ...m, text: turnText, status: 'delivered' } : m));
+                  }
+                }
+                sentOk = true;
+                break;
+              } catch (mErr) {
+                lastGroupErr = mErr;
+                if (isQuotaOrUnavailableError(mErr)) {
+                  markModelCooldown(candidateModel, mErr);
+                  continue;
+                }
+                throw mErr;
               }
             }
+            if (!sentOk && lastGroupErr) throw lastGroupErr;
           }
 
           const prefixRegex = new RegExp(`^\\*?\\*?${speaker.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\*?\\*?:\\s*`, 'i');
@@ -939,30 +964,99 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
           }
         }
       } else {
-        // Send via ongoing Gemini chat session so history is preserved across turns
-        const result = await chatSession.sendMessageStream({ message: messageParts });
+        // Automatic High-Quota Gemini failover: silently rotates models if quota (429) or 404 hits
+        const liveCfg = getCachedLiveConfig();
+        const modelChain = getAutoChatModelChain(liveCfg.textModels);
+        let streamedOk = false;
+        let lastErr: unknown = null;
 
-        for await (const chunk of result) {
-          const c = chunk as GenerateContentResponse;
-          const text = c.text;
-
-          if (c.candidates?.[0]?.groundingMetadata) {
-            collectedGroundingMetadata = c.candidates[0].groundingMetadata;
+        // First try active chatSession on primary healthy model
+        try {
+          const result = await chatSession.sendMessageStream({ message: messageParts });
+          for await (const chunk of result) {
+            const c = chunk as GenerateContentResponse;
+            const text = c.text;
+            if (c.candidates?.[0]?.groundingMetadata) {
+              collectedGroundingMetadata = c.candidates[0].groundingMetadata;
+            }
+            if (text) {
+              fullText += text;
+              setMessages(prev => prev.map(msg =>
+                msg.id === botMsgId
+                  ? {
+                      ...msg,
+                      text: fullText,
+                      groundingMetadata: collectedGroundingMetadata || msg.groundingMetadata,
+                      status: 'delivered'
+                    }
+                  : msg
+              ));
+            }
           }
+          streamedOk = true;
+        } catch (primaryErr) {
+          lastErr = primaryErr;
+          if (!isQuotaOrUnavailableError(primaryErr)) throw primaryErr;
+          markModelCooldown(modelChain[0] || 'gemini-3.5-flash-lite', primaryErr);
+        }
 
-          if (text) {
-            fullText += text;
-            setMessages(prev => prev.map(msg =>
-              msg.id === botMsgId
-                ? {
-                    ...msg,
-                    text: fullText,
-                    groundingMetadata: collectedGroundingMetadata || msg.groundingMetadata,
-                    status: 'delivered'
-                  }
-                : msg
-            ));
+        if (!streamedOk) {
+          const fallbackAi = new GoogleGenAI({ apiKey: getActiveGeminiApiKey() });
+          const userName = getUserDisplayName();
+          const sysInstr = `${persona.systemInstruction}${userName ? `\n--- USER NAME ---\nThe user's name is ${userName}. Address them naturally by name when appropriate.\n` : ''}\n\n${SIGNATURE_PERSONALITY_RULE}`;
+          const priorHistory = messages
+            .filter(m => m.role === 'user' || m.role === 'model')
+            .slice(-16)
+            .map(m => ({
+              role: m.role,
+              parts: [{ text: m.text || (m.mediaName ? `[Uploaded File: ${m.mediaName}]` : 'Attached Media') }],
+            }));
+
+          const remainingModels = getAutoChatModelChain(liveCfg.textModels);
+          for (const candidateModel of remainingModels) {
+            try {
+              const fbChat = fallbackAi.chats.create({
+                model: candidateModel,
+                config: {
+                  systemInstruction: sysInstr,
+                  ...(persona.useSearch ? { tools: [{ googleSearch: {} }] } : {}),
+                },
+                history: priorHistory,
+              });
+              fullText = '';
+              const fbResult = await fbChat.sendMessageStream({ message: messageParts });
+              for await (const chunk of fbResult) {
+                const c = chunk as GenerateContentResponse;
+                if (c.candidates?.[0]?.groundingMetadata) {
+                  collectedGroundingMetadata = c.candidates[0].groundingMetadata;
+                }
+                if (c.text) {
+                  fullText += c.text;
+                  setMessages(prev => prev.map(msg =>
+                    msg.id === botMsgId
+                      ? {
+                          ...msg,
+                          text: fullText,
+                          groundingMetadata: collectedGroundingMetadata || msg.groundingMetadata,
+                          status: 'delivered'
+                        }
+                      : msg
+                  ));
+                }
+              }
+              setChatSession(fbChat);
+              streamedOk = true;
+              break;
+            } catch (fbErr) {
+              lastErr = fbErr;
+              if (isQuotaOrUnavailableError(fbErr)) {
+                markModelCooldown(candidateModel, fbErr);
+                continue;
+              }
+              throw fbErr;
+            }
           }
+          if (!streamedOk && lastErr) throw lastErr;
         }
       }
 
@@ -1203,15 +1297,15 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
         />
       )}
 
-      {/* Chat Header (WhatsApp / Apple iOS Executive Header) */}
-      <div className="flex items-center justify-between px-3 md:px-4 min-h-[calc(62px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] ios-glass z-30 sticky top-0 border-b border-[var(--border-subtle)] shrink-0">
+      {/* Chat Header (Clean v3.0 Bar: Back, Compact DP, Name, Large Video / Voice / Three-Line Menu) */}
+      <div className="flex items-center justify-between px-2.5 md:px-4 min-h-[calc(64px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] ios-glass z-30 sticky top-0 border-b border-[var(--border-subtle)] shrink-0">
         <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-2">
           <button
             onClick={onBack}
-            className="w-10 h-10 -ml-1 rounded-full flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors ios-press shrink-0 lg:hidden"
+            className="w-11 h-11 -ml-1 rounded-full flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors ios-press shrink-0 lg:hidden"
             aria-label="Back"
           >
-            <ArrowLeft className="w-[21px] h-[21px]" strokeWidth={2.1} />
+            <ArrowLeft className="w-[22px] h-[22px]" strokeWidth={2.2} />
           </button>
 
           <button
@@ -1221,7 +1315,7 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
           >
             <div className="shrink-0">
               {isGroupChat && groupMembers.length > 0 ? (
-                <div className="flex items-center -space-x-2.5">
+                <div className="flex items-center -space-x-2">
                   {groupMembers.slice(0, 3).map((m) => (
                     <img
                       key={m.id}
@@ -1230,14 +1324,14 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
                         if (m.fallbackAvatar) e.currentTarget.src = m.fallbackAvatar;
                       }}
                       alt={m.name}
-                      className="w-8 h-8 rounded-full object-cover border-2 border-[var(--bg-surface)]"
+                      className="w-7 h-7 rounded-full object-cover border-2 border-[var(--bg-surface)]"
                     />
                   ))}
                 </div>
               ) : (
                 <PersonaAvatar
                   persona={persona}
-                  sizeClass="w-10 h-10"
+                  sizeClass="w-9 h-9"
                   showOnlineDot
                   dotClass="w-2.5 h-2.5 bottom-0 right-0"
                 />
@@ -1245,16 +1339,16 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
             </div>
 
             <div className="flex flex-col justify-center min-w-0 flex-1">
-              <h3 className={`font-display font-bold text-[var(--text-primary)] text-[16.5px] leading-tight flex items-center gap-1.5 truncate transition-colors ${!isGroupChat && persona.badgeTier === 'gold' ? 'group-hover:text-amber-400' : 'group-hover:text-[var(--accent-primary)]'}`}>
+              <h3 className={`font-display font-bold text-[var(--text-primary)] text-[16px] leading-tight flex items-center gap-1 truncate transition-colors ${!isGroupChat && persona.badgeTier === 'gold' ? 'group-hover:text-amber-400' : 'group-hover:text-[var(--accent-primary)]'}`}>
                 <span className="truncate">{isGroupChat ? group?.name : persona.name}</span>
                 {!isGroupChat && persona.isVerified && (
                   <VerifiedBadge
-                    size="w-4 h-4"
+                    size="w-3.5 h-3.5"
                     variant={persona.badgeTier === 'gold' ? 'gold' : 'blue'}
                   />
                 )}
               </h3>
-              <p className={`text-[13px] font-medium leading-tight mt-0.5 truncate ${!isGroupChat && persona.badgeTier === 'gold' ? 'text-amber-400/90' : 'text-[var(--text-secondary)]'}`}>
+              <p className={`text-[12px] font-medium leading-tight mt-0.5 truncate ${!isGroupChat && persona.badgeTier === 'gold' ? 'text-amber-400/90' : 'text-[var(--text-secondary)]'}`}>
                 {isLoading ? (
                   <span className={persona.id === 'astro_baba' ? 'text-amber-400 font-medium' : 'text-emerald-500 font-medium'}>
                     {isGroupChat && typingSpeakerName
@@ -1264,7 +1358,7 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
                       : 'typing...'}
                   </span>
                 ) : isGroupChat ? (
-                  `${groupMembers.length} Experts · ${groupMembers.map((m) => m.name.split(' ')[0]).join(', ')}`
+                  `${groupMembers.length} members`
                 ) : (
                   persona.role
                 )}
@@ -1273,52 +1367,39 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
           </button>
         </div>
 
-        {/* WhatsApp / Apple-Style Right Action Cluster (Modes removed for clean speed) */}
-        <div className="flex items-center gap-0.5 md:gap-1.5 shrink-0">
-          <button
-            onClick={() => {
-              setShowSearch((prev) => !prev);
-              if (showSearch) setSearchQuery('');
-            }}
-            title="Search Messages"
-            aria-label="Search Messages"
-            className="hidden md:flex w-10 h-10 rounded-full hover:bg-[var(--bg-surface-hover)] items-center justify-center text-[var(--text-primary)] transition-colors ios-press"
-          >
-            <Search className="w-[19px] h-[19px]" strokeWidth={1.95} />
-          </button>
-
-          {/* WhatsApp-style Video & Voice Call Buttons (1-on-1 chats only) */}
+        {/* Right Action Cluster: Large Video, Voice & Three-Line Menu */}
+        <div className="flex items-center gap-1 shrink-0">
           {!isGroupChat && (
             <>
               <button
                 onClick={onVideoCall || onVoiceCall}
                 title="Video Call"
                 aria-label="Video Call"
-                className="w-10 h-10 rounded-full hover:bg-[var(--bg-surface-hover)] flex items-center justify-center text-[var(--text-primary)] transition-colors ios-press"
+                className="w-11 h-11 rounded-full bg-[var(--bg-input)]/70 hover:bg-blue-500/15 text-[var(--text-primary)] hover:text-blue-400 border border-[var(--border-subtle)] flex items-center justify-center transition-colors ios-press"
               >
-                <Video className="w-[21px] h-[21px]" strokeWidth={1.9} />
+                <Video className="w-[22px] h-[22px]" strokeWidth={2.05} />
               </button>
 
               <button
                 onClick={onVoiceCall}
-                title="Audio Call"
-                aria-label="Audio Call"
-                className="w-10 h-10 rounded-full hover:bg-[var(--bg-surface-hover)] flex items-center justify-center text-[var(--text-primary)] transition-colors ios-press"
+                title="Voice Call"
+                aria-label="Voice Call"
+                className="w-11 h-11 rounded-full bg-[var(--bg-input)]/70 hover:bg-emerald-500/15 text-[var(--text-primary)] hover:text-emerald-400 border border-[var(--border-subtle)] flex items-center justify-center transition-colors ios-press"
               >
-                <Phone className="w-[19px] h-[19px]" strokeWidth={1.95} />
+                <Phone className="w-[21px] h-[21px]" strokeWidth={2.05} />
               </button>
             </>
           )}
 
-          {/* More Menu (Contact Info, Search, Auto Voice Read) */}
+          {/* Three-Line Menu (Contact Info, Search, Auto Voice Read) */}
           <div className="relative">
             <button
               onClick={() => setShowHeaderMenu((prev) => !prev)}
-              title="More options"
-              aria-label="More options"
-              className="w-9 h-10 rounded-full hover:bg-[var(--bg-surface-hover)] flex items-center justify-center text-[var(--text-primary)] transition-colors ios-press"
+              title="Menu"
+              aria-label="Menu"
+              className="w-11 h-11 rounded-full bg-[var(--bg-input)]/70 hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] flex items-center justify-center transition-colors ios-press"
             >
-              <MoreVertical className="w-[19px] h-[19px]" strokeWidth={2} />
+              <Menu className="w-[22px] h-[22px]" strokeWidth={2.1} />
             </button>
 
             {showHeaderMenu && (
@@ -1398,36 +1479,38 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
         />
       )}
 
-      {/* Universal Chat Sections Bar (Every Model) */}
+      {/* Sleek Segmented Chat View Switcher (Chat · Topics · Saved · Files) */}
       {(() => {
         const starredCount = messages.filter((m) => m.isStarred).length;
         const mediaCount = messages.filter((m) => m.mediaType === 'photo' || m.mediaType === 'video' || m.mediaType === 'document').length;
         const sections: { id: 'chat' | 'topics' | 'starred' | 'media' | 'board'; label: string }[] = [
           { id: 'chat', label: 'Chat' },
-          ...(persona.id === 'english_teacher' ? [{ id: 'board' as const, label: 'Live Board' }] : []),
+          ...(persona.id === 'english_teacher' ? [{ id: 'board' as const, label: 'Board' }] : []),
           { id: 'topics', label: 'Topics' },
-          { id: 'starred', label: starredCount > 0 ? `Starred (${starredCount})` : 'Starred' },
-          { id: 'media', label: mediaCount > 0 ? `Media (${mediaCount})` : 'Media' },
+          { id: 'starred', label: starredCount > 0 ? `Saved ${starredCount}` : 'Saved' },
+          { id: 'media', label: mediaCount > 0 ? `Files ${mediaCount}` : 'Files' },
         ];
         return (
-          <div className="px-3.5 md:px-6 py-1.5 bg-[var(--bg-rail)]/85 border-b border-[var(--border-subtle)] flex items-center gap-1.5 overflow-x-auto scrollbar-hide z-20 shrink-0">
-            {sections.map((sec) => {
-              const selected = activeSection === sec.id;
-              return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  onClick={() => setActiveSection(sec.id)}
-                  className={`px-3 py-1 rounded-full text-[12px] font-semibold whitespace-nowrap transition-all ios-press ${
-                    selected
-                      ? 'bg-[var(--accent-light)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] border border-transparent'
-                  }`}
-                >
-                  {sec.label}
-                </button>
-              );
-            })}
+          <div className="px-3 md:px-6 py-2 bg-[var(--bg-app)]/70 border-b border-[var(--border-subtle)] z-20 shrink-0">
+            <div className="max-w-lg mx-auto p-1 rounded-2xl bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center gap-1 overflow-x-auto scrollbar-hide">
+              {sections.map((sec) => {
+                const selected = activeSection === sec.id;
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => setActiveSection(sec.id)}
+                    className={`flex-1 min-w-[64px] py-1.5 px-2.5 rounded-xl text-[12px] font-semibold whitespace-nowrap transition-all ios-press ${
+                      selected
+                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
+                    }`}
+                  >
+                    {sec.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         );
       })()}
@@ -1692,13 +1775,54 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
             {isGroupChat ? group?.description : persona.description}
           </p>
 
-          <button
-            onClick={() => setShowProfileDrawer(true)}
-            className="mt-3 px-3.5 py-1.5 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] text-xs font-semibold border border-[var(--border-subtle)] transition-colors inline-flex items-center gap-1.5 ios-press"
-          >
-            <Info className="w-3.5 h-3.5 text-blue-500" strokeWidth={2} />
-            <span>{isGroupChat ? 'Council Members & Settings' : persona.clinicProfile ? 'Profile & Clinic Details' : 'View Specialist Profile'}</span>
-          </button>
+          <div className="flex items-center justify-center gap-5 mt-5">
+            {!isGroupChat && (
+              <>
+                <button
+                  type="button"
+                  onClick={onVoiceCall}
+                  className="flex flex-col items-center gap-1.5 group ios-press"
+                >
+                  <span className="w-12 h-12 rounded-full bg-emerald-500/15 group-hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-500 flex items-center justify-center">
+                    <Phone className="w-5 h-5" strokeWidth={2} />
+                  </span>
+                  <span className="text-[11px] font-semibold text-[var(--text-secondary)]">Voice</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onVideoCall || onVoiceCall}
+                  className="flex flex-col items-center gap-1.5 group ios-press"
+                >
+                  <span className="w-12 h-12 rounded-full bg-blue-500/15 group-hover:bg-blue-500/25 border border-blue-500/30 text-blue-500 flex items-center justify-center">
+                    <Video className="w-5 h-5" strokeWidth={2} />
+                  </span>
+                  <span className="text-[11px] font-semibold text-[var(--text-secondary)]">Video</span>
+                </button>
+                {onTogetherMode && (
+                  <button
+                    type="button"
+                    onClick={onTogetherMode}
+                    className="flex flex-col items-center gap-1.5 group ios-press"
+                  >
+                    <span className="w-12 h-12 rounded-full bg-sky-500/15 group-hover:bg-sky-500/25 border border-sky-500/30 text-sky-400 flex items-center justify-center">
+                      <Users className="w-5 h-5" strokeWidth={2} />
+                    </span>
+                    <span className="text-[11px] font-semibold text-[var(--text-secondary)]">Virtual</span>
+                  </button>
+                )}
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowProfileDrawer(true)}
+              className="flex flex-col items-center gap-1.5 group ios-press"
+            >
+              <span className="w-12 h-12 rounded-full bg-[var(--bg-input)] group-hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center">
+                <Info className="w-5 h-5" strokeWidth={2} />
+              </span>
+              <span className="text-[11px] font-semibold text-[var(--text-secondary)]">Info</span>
+            </button>
+          </div>
 
           {/* Starter Prompts */}
           {messages.length === 0 && persona.starterPrompts && persona.starterPrompts.length > 0 && (

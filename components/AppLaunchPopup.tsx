@@ -93,7 +93,7 @@ const AppLaunchPopup: React.FC<AppLaunchPopupProps> = ({ isOpen, onClose, initia
               <div className="relative mb-3.5">
                 <BrandLogo size={54} />
                 <span className="absolute -bottom-1.5 -right-2 px-2 py-0.5 rounded-full bg-[#3B82F6] text-white text-[10px] font-bold tracking-wide shadow-md">
-                  {platform === 'ios' ? 'iOS' : 'v2.0'}
+                  {platform === 'ios' ? 'iOS' : 'v3.0'}
                 </span>
               </div>
 

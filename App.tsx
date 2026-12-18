@@ -120,6 +120,14 @@ import {
   MoreHorizontal,
   X,
   ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  GraduationCap,
+  Stethoscope,
+  Code2,
+  Briefcase,
+  ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 
 const safeReadStorage = <T,>(key: string, fallback: T): T => {
@@ -294,6 +302,8 @@ const App: React.FC = () => {
 
   // UI Filters & Modals
   const [chatFilter, setChatFilter] = useState<ChatFilter>('all');
+  const [homeSectionFilter, setHomeSectionFilter] = useState<string>('all');
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const [selectedDept, setSelectedDept] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -992,23 +1002,31 @@ const App: React.FC = () => {
           )}
         </div>
 
-        {/* Clean Compact Filter Chips */}
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pt-0.5">
-          {(['all', 'unread', 'favorites', 'groups'] as const).map((filter) => {
-            const isSelected = chatFilter === filter;
+        {/* Clean Compact Home Filter & Section Strip */}
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pt-0.5">
+          {([
+            { id: 'all', label: 'All' },
+            { id: 'unread', label: 'Unread' },
+            { id: 'favorites', label: 'Favorites' },
+            { id: 'groups', label: 'Groups' },
+          ] as const).map(({ id, label }) => {
+            const isSelected = chatFilter === id && homeSectionFilter === 'all';
             return (
               <button
-                key={filter}
-                onClick={() => setChatFilter(filter)}
-                className={`h-8 px-3.5 rounded-full text-[13px] capitalize font-semibold whitespace-nowrap inline-flex items-center gap-1.5 border transition-colors ios-press apple-glass-pill ${
+                key={id}
+                onClick={() => {
+                  setChatFilter(id);
+                  setHomeSectionFilter('all');
+                }}
+                className={`h-8 px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 border transition-colors ios-press apple-glass-pill ${
                   isSelected
                     ? 'bg-[var(--accent-primary)] text-white border-transparent shadow-sm'
                     : 'bg-[var(--bg-input)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <span>{filter}</span>
-                {filter === 'unread' && unreadIds.length > 0 && (
-                  <span className={`px-1.5 py-0.2 rounded-full text-[12px] font-bold leading-tight ${
+                <span>{label}</span>
+                {id === 'unread' && unreadIds.length > 0 && (
+                  <span className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold leading-tight ${
                     isSelected ? 'bg-white/20 text-white' : 'bg-[var(--accent-light)] text-[var(--accent-primary)]'
                   }`}>
                     {unreadIds.length}
@@ -1018,6 +1036,36 @@ const App: React.FC = () => {
             );
           })}
         </div>
+
+        {/* Purpose-Based Section Quick Chips */}
+        {chatFilter === 'all' && !searchQuery && (
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+            {([
+              { id: 'study', label: 'Study' },
+              { id: 'health', label: 'Health' },
+              { id: 'tech', label: 'Tech' },
+              { id: 'career', label: 'Career' },
+              { id: 'law', label: 'Law' },
+              { id: 'talks', label: 'Talks' },
+            ] as const).map(({ id, label }) => {
+              const active = homeSectionFilter === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setHomeSectionFilter((prev) => (prev === id ? 'all' : id))}
+                  className={`h-7 px-3 rounded-full text-[11.5px] font-semibold whitespace-nowrap border transition-colors ios-press ${
+                    active
+                      ? 'bg-[var(--text-primary)] text-[var(--bg-app)] border-transparent'
+                      : 'bg-transparent text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Scrollable Conversations (Extra bottom padding so FAB never covers last row) */}
@@ -1181,58 +1229,268 @@ const App: React.FC = () => {
               })
             : [];
 
+          const isCategorizedHome = chatFilter === 'all' && !searchQuery.trim();
+          const sectionDefs: Array<{
+            id: string;
+            title: string;
+            subtitle: string;
+            icon: React.FC<{ className?: string; strokeWidth?: number }>;
+            accent: string;
+            depts: string[];
+          }> = [
+            {
+              id: 'study',
+              title: 'Study & Exams',
+              subtitle: 'English, coding & exam prep',
+              icon: GraduationCap,
+              accent: 'text-blue-400',
+              depts: ['education'],
+            },
+            {
+              id: 'health',
+              title: 'Health & Fitness',
+              subtitle: 'Doctors, wellness & nutrition',
+              icon: Stethoscope,
+              accent: 'text-emerald-400',
+              depts: ['medical', 'fitness'],
+            },
+            {
+              id: 'tech',
+              title: 'Tech & Cyber',
+              subtitle: 'Software, AI & cybersecurity',
+              icon: Code2,
+              accent: 'text-sky-400',
+              depts: ['tech'],
+            },
+            {
+              id: 'career',
+              title: 'Career, Business & Money',
+              subtitle: 'Jobs, startups, finance & design',
+              icon: Briefcase,
+              accent: 'text-amber-400',
+              depts: ['career', 'finance', 'business', 'creative'],
+            },
+            {
+              id: 'law',
+              title: 'Law, Safety & Leaders',
+              subtitle: 'Legal advice, police & public figures',
+              icon: ShieldCheck,
+              accent: 'text-orange-400',
+              depts: ['legal', 'leaders'],
+            },
+            {
+              id: 'talks',
+              title: 'Life, Friends & Fun',
+              subtitle: 'Mindset, friends & casual talks',
+              icon: Sparkles,
+              accent: 'text-cyan-400',
+              depts: ['lifestyle', 'bhaichara', 'enjoy', 'all'],
+            },
+          ];
+
+          const customUnpinned = unpinnedList.filter((p) => p.isCustom);
+          const standardUnpinned = unpinnedList.filter((p) => !p.isCustom);
+          const toggleSection = (sid: string) =>
+            setCollapsedSections((prev) => ({ ...prev, [sid]: !prev[sid] }));
+
+          const renderGroupRow = (g: AiGroup) => {
+            const members = (g.memberPersonaIds || [])
+              .map((id) => allPersonas.find((p) => p.id === id))
+              .filter((p): p is Persona => Boolean(p));
+            const groupSubtitle = g.description?.trim() || members.map((m) => m.name.split(' ')[0]).join(', ');
+            const isGroupSelected = mode === AppMode.TEXT && activeGroup?.id === g.id;
+            return (
+              <div
+                key={g.id}
+                onClick={() => openAiGroup(g)}
+                className={`apple-glass-row w-full px-4 flex items-center gap-3.5 text-left cursor-pointer group transition-colors ${
+                  isGroupSelected ? 'bg-[var(--bg-surface-hover)]' : 'hover:bg-[var(--bg-surface-hover)]/70'
+                }`}
+              >
+                <div className="py-3 shrink-0">
+                  {members.length > 0 ? (
+                    <div className="w-[50px] h-[50px] relative flex items-center justify-center">
+                      <img
+                        src={members[0].avatar}
+                        alt={members[0].name}
+                        className="w-8 h-8 rounded-full object-cover border-2 border-[var(--bg-app)] absolute top-0.5 left-0.5"
+                      />
+                      {members[1] && (
+                        <img
+                          src={members[1].avatar}
+                          alt={members[1].name}
+                          className="w-8 h-8 rounded-full object-cover border-2 border-[var(--bg-app)] absolute bottom-0.5 right-0.5"
+                        />
+                      )}
+                    </div>
+                  ) : (
+                    <div className="w-[50px] h-[50px] rounded-full bg-[var(--accent-light)] border border-[var(--accent-primary)]/25 flex items-center justify-center text-[var(--accent-primary)]">
+                      <Users className="w-5 h-5" strokeWidth={2} />
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0 py-3 border-b border-[var(--border-subtle)]">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[15.5px] font-semibold text-[var(--text-primary)] truncate">{g.name}</h3>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/25 shrink-0">
+                      {members.length || 2} Group
+                    </span>
+                  </div>
+                  <p className="text-[13.5px] text-[var(--text-secondary)] truncate mt-0.5">{groupSubtitle}</p>
+                </div>
+              </div>
+            );
+          };
+
+          const renderSectionHeader = (
+            id: string,
+            title: string,
+            subtitle: string,
+            count: number,
+            IconComp: React.FC<{ className?: string; strokeWidth?: number }>,
+            accent: string,
+            extraAction?: React.ReactNode
+          ) => {
+            const isCollapsed = Boolean(collapsedSections[id]) && homeSectionFilter === 'all';
+            return (
+              <div className="px-4 pt-4 pb-1.5 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleSection(id)}
+                  className="flex items-center gap-2.5 min-w-0 flex-1 text-left group"
+                >
+                  <span className={`w-7 h-7 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 ${accent}`}>
+                    <IconComp className="w-3.5 h-3.5" strokeWidth={2.2} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[12.5px] font-bold tracking-tight text-[var(--text-primary)]">
+                        {title}
+                      </span>
+                      <span className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full bg-[var(--bg-input)] text-[var(--text-muted)]">
+                        {count}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-muted)] truncate leading-tight">
+                      {subtitle}
+                    </p>
+                  </div>
+                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  {extraAction}
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(id)}
+                    aria-label={isCollapsed ? `Expand ${title}` : `Collapse ${title}`}
+                    className="w-7 h-7 rounded-full hover:bg-[var(--bg-surface-hover)] flex items-center justify-center text-[var(--text-muted)]"
+                  >
+                    {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            );
+          };
+
+          if (isCategorizedHome) {
+            return (
+              <>
+                {/* Pinned Section (Astro Baba always at top) */}
+                {homeSectionFilter === 'all' && pinnedList.length > 0 && (
+                  <section className="pb-1">
+                    <div className="px-4 pt-3 pb-1 flex items-center gap-1.5">
+                      <ApplePinIcon className="w-3.5 h-3.5 text-amber-400" />
+                      <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                        Pinned
+                      </span>
+                    </div>
+                    {pinnedList.map(renderPersonaRow)}
+                  </section>
+                )}
+
+                {/* Custom AI & Council Groups Section */}
+                {homeSectionFilter === 'all' && (visibleGroups.length > 0 || customUnpinned.length > 0) && (
+                  <section className="pb-1">
+                    {renderSectionHeader(
+                      'groups_custom',
+                      'Groups & Custom',
+                      'Your rooms & custom contacts',
+                      visibleGroups.length + customUnpinned.length,
+                      Users,
+                      'text-blue-400',
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomAiModal(true)}
+                        className="px-2 py-1 rounded-full bg-[var(--accent-light)] text-[var(--accent-primary)] text-[10.5px] font-semibold"
+                      >
+                        + AI
+                      </button>
+                    )}
+                    {!collapsedSections['groups_custom'] && (
+                      <>
+                        {visibleGroups.map(renderGroupRow)}
+                        {customUnpinned.map(renderPersonaRow)}
+                      </>
+                    )}
+                  </section>
+                )}
+
+                {/* Purpose-Based Specialist Sections */}
+                {sectionDefs
+                  .filter((sec) => homeSectionFilter === 'all' || homeSectionFilter === sec.id)
+                  .map((sec) => {
+                    const secItems = standardUnpinned.filter((p) => sec.depts.includes(p.department || 'all'));
+                    if (secItems.length === 0) return null;
+                    const isCollapsed = Boolean(collapsedSections[sec.id]) && homeSectionFilter === 'all';
+                    return (
+                      <section key={sec.id} className="pb-1">
+                        {renderSectionHeader(
+                          sec.id,
+                          sec.title,
+                          sec.subtitle,
+                          secItems.length,
+                          sec.icon,
+                          sec.accent
+                        )}
+                        {!isCollapsed && secItems.map(renderPersonaRow)}
+                      </section>
+                    );
+                  })}
+
+                {/* Quick Create Footer when user has no groups/custom contacts yet */}
+                {homeSectionFilter === 'all' && visibleGroups.length === 0 && customUnpinned.length === 0 && (
+                  <div className="px-4 pt-3 pb-2">
+                    <div className="apple-glass-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[var(--text-primary)]">Build Your Own Room</p>
+                        <p className="text-[11px] text-[var(--text-muted)] truncate">Create a custom contact or group chat</p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setShowCreateGroupModal(true)}
+                          className="h-8 px-3 rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-[11px] font-semibold ios-press"
+                        >
+                          + Group
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowCustomAiModal(true)}
+                          className="h-8 px-3 rounded-full bg-[var(--accent-primary)] text-white text-[11px] font-semibold ios-press"
+                        >
+                          + Custom
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
+            );
+          }
+
           return (
             <>
               {pinnedList.map(renderPersonaRow)}
-
-              {visibleGroups.map((g) => {
-                const members = (g.memberPersonaIds || [])
-                  .map((id) => allPersonas.find((p) => p.id === id))
-                  .filter((p): p is Persona => Boolean(p));
-                const groupSubtitle = g.description?.trim() || members.map((m) => m.name.split(' ')[0]).join(', ');
-                const isGroupSelected = mode === AppMode.TEXT && activeGroup?.id === g.id;
-                return (
-                  <div
-                    key={g.id}
-                    onClick={() => openAiGroup(g)}
-                    className={`w-full px-4 flex items-center gap-3.5 text-left cursor-pointer group transition-colors ${
-                      isGroupSelected ? 'bg-[var(--bg-surface-hover)]' : 'hover:bg-[var(--bg-surface-hover)]/70'
-                    }`}
-                  >
-                    <div className="py-3 shrink-0">
-                      {members.length > 0 ? (
-                        <div className="w-[50px] h-[50px] relative flex items-center justify-center">
-                          <img
-                            src={members[0].avatar}
-                            alt={members[0].name}
-                            className="w-8 h-8 rounded-full object-cover border-2 border-[var(--bg-app)] absolute top-0.5 left-0.5"
-                          />
-                          {members[1] && (
-                            <img
-                              src={members[1].avatar}
-                              alt={members[1].name}
-                              className="w-8 h-8 rounded-full object-cover border-2 border-[var(--bg-app)] absolute bottom-0.5 right-0.5"
-                            />
-                          )}
-                        </div>
-                      ) : (
-                        <div className="w-[50px] h-[50px] rounded-full bg-[var(--accent-light)] border border-[var(--accent-primary)]/25 flex items-center justify-center text-[var(--accent-primary)]">
-                          <Users className="w-5 h-5" strokeWidth={2} />
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0 py-3 border-b border-[var(--border-subtle)]">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-[15.5px] font-semibold text-[var(--text-primary)] truncate">{g.name}</h3>
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/25 shrink-0">
-                          {members.length || 2} AI Group
-                        </span>
-                      </div>
-                      <p className="text-[13.5px] text-[var(--text-secondary)] truncate mt-0.5">{groupSubtitle}</p>
-                    </div>
-                  </div>
-                );
-              })}
+              {visibleGroups.map(renderGroupRow)}
 
               {chatFilter === 'groups' && aiGroups.length === 0 && (
                 <div className="py-12 px-4 text-center space-y-3">
@@ -1274,7 +1532,7 @@ const App: React.FC = () => {
         <div>
           <h2 className="font-display text-[26px] md:text-[28px] font-bold text-[var(--text-primary)] tracking-tight leading-tight">Directory</h2>
           <p className="text-[14px] text-[var(--text-secondary)] mt-0.5">
-            Direct messaging, live voice, video, and Together Mode consultations
+            Direct messaging, live voice, video, and Virtual Mode consultations
           </p>
         </div>
         <button

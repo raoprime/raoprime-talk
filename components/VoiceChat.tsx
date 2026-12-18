@@ -229,7 +229,7 @@ const VoiceChat: React.FC<VoiceChatProps> = ({
             className="h-10 px-3.5 rounded-full bg-white/[0.10] hover:bg-white/[0.16] border border-white/[0.14] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors ios-press shrink-0"
           >
             <Users className="w-4 h-4 text-[#0A84FF]" strokeWidth={2} />
-            <span>Together</span>
+            <span>Virtual</span>
           </button>
         </div>
       )}

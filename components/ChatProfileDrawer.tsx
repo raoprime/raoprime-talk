@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import DepartmentIcon from './DepartmentIcon';
 import PersonaUsageCard from './PersonaUsageCard';
-import ChatModelSelectorCard from './ChatModelSelectorCard';
 import LiveEngineSelectorCard from './LiveEngineSelectorCard';
 import PersonaAvatar from './PersonaAvatar';
 import VerifiedBadge from './VerifiedBadge';
@@ -80,21 +79,24 @@ const ChatProfileDrawer: React.FC<ChatProfileDrawerProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-[var(--bg-surface)] h-full border-l border-[var(--border-subtle)] flex flex-col overflow-y-auto custom-scrollbar"
+        className="apple-glass-modal w-full max-w-md bg-[var(--bg-surface)] h-full border-l border-[var(--border-subtle)] flex flex-col overflow-hidden"
       >
-        {/* Header */}
-        <div className="sticky top-0 z-20 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border-subtle)] px-5 py-3.5 flex items-center justify-between">
+        {/* Fixed Top Header (Zero sticky scroll wobble) */}
+        <div className="shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] px-5 py-3.5 flex items-center justify-between">
           <h2 className="font-display text-sm font-bold text-[var(--text-primary)] tracking-tight">
             {group ? 'Council Group Info' : 'Contact Info'}
           </h2>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors ios-press"
+            className="w-9 h-9 rounded-full bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors ios-press"
             aria-label="Close"
           >
             <X className="w-4 h-4" strokeWidth={2} />
           </button>
         </div>
+
+        {/* Dedicated Smooth Scroll Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y custom-scrollbar">
 
         {/* Hero Section */}
         <div className="flex flex-col items-center px-5 py-6 border-b border-[var(--border-subtle)] text-center">
@@ -143,32 +145,41 @@ const ChatProfileDrawer: React.FC<ChatProfileDrawerProps> = ({
           </p>
 
           {!group && (
-            <div className="grid grid-cols-3 gap-2.5 w-full mt-5">
+            <div className="flex items-center justify-center gap-6 w-full mt-6">
               {onStartVoiceCall && (
                 <button
                   onClick={() => { onClose(); onStartVoiceCall(); }}
-                  className="flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl bg-[var(--bg-surface-hover)] hover:bg-emerald-500/15 text-emerald-500 border border-[var(--border-subtle)] transition-colors ios-press"
+                  className="flex flex-col items-center gap-2 group ios-press"
+                  aria-label="Voice Call"
                 >
-                  <Phone className="w-4 h-4" strokeWidth={2} />
-                  <span className="text-[12px] font-semibold text-[var(--text-primary)]">Audio</span>
+                  <span className="w-14 h-14 rounded-full bg-emerald-500/15 group-hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-500 flex items-center justify-center shadow-sm transition-colors">
+                    <Phone className="w-5 h-5" strokeWidth={2.1} />
+                  </span>
+                  <span className="text-[12px] font-semibold text-[var(--text-primary)]">Voice</span>
                 </button>
               )}
               {onStartVideoCall && (
                 <button
                   onClick={() => { onClose(); onStartVideoCall(); }}
-                  className="flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl bg-[var(--bg-surface-hover)] hover:bg-blue-500/15 text-blue-500 border border-[var(--border-subtle)] transition-colors ios-press"
+                  className="flex flex-col items-center gap-2 group ios-press"
+                  aria-label="Video Call"
                 >
-                  <Video className="w-4 h-4" strokeWidth={2} />
+                  <span className="w-14 h-14 rounded-full bg-blue-500/15 group-hover:bg-blue-500/25 border border-blue-500/35 text-blue-500 flex items-center justify-center shadow-sm transition-colors">
+                    <Video className="w-5 h-5" strokeWidth={2.1} />
+                  </span>
                   <span className="text-[12px] font-semibold text-[var(--text-primary)]">Video</span>
                 </button>
               )}
               {onStartTogetherMode && (
                 <button
                   onClick={() => { onClose(); onStartTogetherMode(); }}
-                  className="flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl bg-[var(--bg-surface-hover)] hover:bg-blue-500/15 text-blue-400 border border-[var(--border-subtle)] transition-colors ios-press"
+                  className="flex flex-col items-center gap-2 group ios-press"
+                  aria-label="Virtual Mode"
                 >
-                  <Users className="w-4 h-4" strokeWidth={2} />
-                  <span className="text-[12px] font-semibold text-[var(--text-primary)]">Together</span>
+                  <span className="w-14 h-14 rounded-full bg-sky-500/15 group-hover:bg-sky-500/25 border border-sky-500/35 text-sky-400 flex items-center justify-center shadow-sm transition-colors">
+                    <Users className="w-5 h-5" strokeWidth={2.1} />
+                  </span>
+                  <span className="text-[12px] font-semibold text-[var(--text-primary)]">Virtual</span>
                 </button>
               )}
             </div>
@@ -230,7 +241,6 @@ const ChatProfileDrawer: React.FC<ChatProfileDrawerProps> = ({
           </div>
         ) : (
           <div className="px-5 py-4 border-b border-[var(--border-subtle)] space-y-3.5">
-            <ChatModelSelectorCard persona={persona} surface="app" />
             <LiveEngineSelectorCard surface="app" />
             <PersonaUsageCard persona={persona} surface="app" />
           </div>
@@ -362,7 +372,7 @@ const ChatProfileDrawer: React.FC<ChatProfileDrawerProps> = ({
         )}
 
         {/* Shared Files Tabs */}
-        <div className="flex border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] sticky top-[57px] z-10">
+        <div className="flex border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
           {([
             { id: 'media', label: `Media (${mediaItems.length})`, icon: Image },
             { id: 'docs', label: `Docs (${docItems.length})`, icon: FileText },
@@ -447,6 +457,7 @@ const ChatProfileDrawer: React.FC<ChatProfileDrawerProps> = ({
               </div>
             )
           )}
+        </div>
         </div>
       </div>
     </div>

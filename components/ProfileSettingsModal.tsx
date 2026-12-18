@@ -58,29 +58,34 @@ const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="apple-glass-modal bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-ios-scale-in custom-scrollbar"
+        className="apple-glass-modal bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-ios-scale-in"
       >
-        {/* Sticky Top Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-[var(--bg-app)]/90 backdrop-blur-xl border-b border-[var(--border-subtle)]">
+        {/* Fixed Top Header (Clean spacing & v3.0 badge) */}
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 bg-[var(--bg-app)] border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2.5">
             <BrandLogo size={30} />
-            <h3 className="font-display text-lg font-bold text-[var(--text-primary)] tracking-tight">
-              Settings
-            </h3>
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-400">
-              v2.0
-            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-display text-lg font-bold text-[var(--text-primary)] tracking-tight leading-none">
+                  Settings
+                </h3>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 leading-none">
+                  v3.0
+                </span>
+              </div>
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">Account, look &amp; app controls</p>
+            </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-secondary)] flex items-center justify-center ios-press transition-colors"
+            className="w-9 h-9 rounded-full bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-secondary)] flex items-center justify-center ios-press transition-colors"
             aria-label="Close"
           >
             <X className="w-4 h-4" strokeWidth={2} />
           </button>
         </div>
 
-        <div className="p-5 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y p-5 space-y-6 custom-scrollbar">
           {/* Hero Account Banner Card */}
           <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-4 space-y-3.5">
             <div className="flex items-center gap-3.5">
@@ -241,7 +246,7 @@ const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-[var(--text-primary)]">Raoprime Apple iPhone (iOS)</p>
-                    <p className="text-[11px] text-[var(--text-muted)] truncate">Liquid Glass Edition • Safari App & Xcode .ipa</p>
+                    <p className="text-[11px] text-[var(--text-muted)] truncate">Liquid Glass Edition • Safari Home-Screen App</p>
                   </div>
                 </div>
                 {onOpenAppleInstallGuide && (
@@ -255,41 +260,38 @@ const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
                 )}
               </div>
 
-              <div className="p-4 space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center shrink-0">
-                      <HardDrive className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[var(--text-primary)]">Local Browser Storage</p>
-                      <p className="text-[11px] text-[var(--text-muted)]">Reset local chats, history & custom AI</p>
-                    </div>
+              <div className="p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center shrink-0">
+                    <HardDrive className="w-4 h-4" />
                   </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[var(--text-primary)]">Local Storage</p>
+                    <p className="text-[11px] text-[var(--text-muted)]">Reset local chats, history &amp; custom contacts</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setConfirmReset((v) => !v)}
+                  className="h-8 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 text-xs font-semibold inline-flex items-center gap-1.5 ios-press shrink-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{confirmReset ? 'Cancel' : 'Clear'}</span>
+                </button>
+              </div>
+              {confirmReset && (
+                <div className="px-4 pb-4 flex items-center justify-between gap-2">
+                  <p className="text-[11px] text-red-300">Wipe all local chats &amp; call logs?</p>
                   <button
-                    onClick={() => setConfirmReset((v) => !v)}
-                    className="h-8 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 text-xs font-semibold inline-flex items-center gap-1.5 ios-press shrink-0"
+                    onClick={() => {
+                      setConfirmReset(false);
+                      onClearAllData();
+                    }}
+                    className="h-8 px-3.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shrink-0 ios-press"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>{confirmReset ? 'Cancel' : 'Clear Data'}</span>
+                    Confirm Clear
                   </button>
                 </div>
-
-                {confirmReset && (
-                  <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 flex items-center justify-between gap-2">
-                    <p className="text-[11px] text-red-300">Wipe all local chats & call logs?</p>
-                    <button
-                      onClick={() => {
-                        setConfirmReset(false);
-                        onClearAllData();
-                      }}
-                      className="h-8 px-3.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shrink-0"
-                    >
-                      Confirm Clear
-                    </button>
-                  </div>
-                )}
-              </div>
+              )}
             </div>
           </div>
         </div>

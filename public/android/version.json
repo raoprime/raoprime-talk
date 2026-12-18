@@ -1,14 +1,14 @@
 {
-  "latestVersionCode": 37,
-  "latestVersionName": "2.6",
+  "latestVersionCode": 38,
+  "latestVersionName": "3.0",
   "minRequiredVersionCode": 1,
   "apkSizeMb": "6.3 MB",
-  "publishedAt": "2026-12-17",
+  "publishedAt": "2026-12-18",
   "apkUrl": "https://raoprime-talk.pages.dev/android/raoprime-talk-latest.apk",
   "releaseNotes": [
-    "True stroke-by-stroke vector handwriting & illustration drawing traced live by the purple marker stylus",
-    "Full-canvas warm whiteboard + one-tap Fullscreen expand mode on Web and Android",
-    "Fixed mobile button spacing, equal dock geometry, and composer bar alignment",
-    "Autonomous timers, Hindi/Hinglish time negotiation & instant freeze on interruption"
+    "Raoprime Talk v3.0: Automatic high-quota Gemini chat routing with failover",
+    "Smooth scrollable Contact Info with circular Voice, Video & Virtual buttons",
+    "Larger Video, Voice & Options buttons in the chat top bar",
+    "Renamed Together Mode to Virtual Mode with a clear Start button"
   ]
 }

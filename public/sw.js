@@ -1,4 +1,4 @@
-const CACHE_NAME = 'raoprime-talk-shell-v40';
+const CACHE_NAME = 'raoprime-talk-shell-v41';
 const APP_SHELL = ['/', '/index.html', '/manifest.json', '/icon.svg', '/logo-tile.png', '/astro_baba.jpg', '/inspector_vikram.jpg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 const BYPASS_HOSTS = [

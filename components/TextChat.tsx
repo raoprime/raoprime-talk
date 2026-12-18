@@ -1405,7 +1405,7 @@ Rule: Never use generic assistant bot phrases like "How can I assist you today?"
             {showHeaderMenu && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setShowHeaderMenu(false)} />
-                <div className="absolute right-0 top-full mt-2 w-60 bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded-2xl p-1.5 shadow-2xl z-50 text-[13px]">
+                <div className="apple-solid-menu absolute right-0 top-full mt-2 w-60 border border-[var(--border-strong)] rounded-2xl p-1.5 shadow-2xl z-50 text-[13px]">
                   <button
                     onClick={() => { setShowProfileDrawer(true); setShowHeaderMenu(false); }}
                     className="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"

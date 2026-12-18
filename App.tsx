@@ -1200,24 +1200,24 @@ const App: React.FC = () => {
             },
             {
               id: 'career',
-              title: 'Career, Business & Money',
-              subtitle: 'Jobs, startups, finance & design',
+              title: 'Career & Money',
+              subtitle: 'Jobs, startups & finance',
               icon: Briefcase,
               accent: 'text-amber-400',
               depts: ['career', 'finance', 'business', 'creative'],
             },
             {
               id: 'law',
-              title: 'Law, Safety & Leaders',
-              subtitle: 'Legal advice, police & public figures',
+              title: 'Law & Leaders',
+              subtitle: 'Legal, safety & leaders',
               icon: ShieldCheck,
               accent: 'text-orange-400',
               depts: ['legal', 'leaders'],
             },
             {
               id: 'talks',
-              title: 'Life, Friends & Fun',
-              subtitle: 'Mindset, friends & casual talks',
+              title: 'Life & Friends',
+              subtitle: 'Mindset & casual talks',
               icon: Sparkles,
               accent: 'text-cyan-400',
               depts: ['lifestyle', 'bhaichara', 'enjoy', 'all'],
@@ -1763,9 +1763,9 @@ const App: React.FC = () => {
         </div>
       )}
 
-      {/* In-App PWA Update Banner */}
+      {/* In-App PWA Update Banner (Positioned above bottom dock — never blocks top header!) */}
       {updateAvailable && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[125] px-4 py-2.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-2xl flex items-center gap-3 animate-ios-slide-up">
+        <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] md:bottom-6 left-1/2 -translate-x-1/2 z-[125] px-4 py-2.5 rounded-full apple-solid-menu border border-[var(--border-strong)] shadow-2xl flex items-center gap-3 animate-ios-slide-up">
           <span className="text-[13px] font-medium text-[var(--text-primary)]">New update ready</span>
           <button
             onClick={() => window.location.reload()}
@@ -2189,8 +2189,8 @@ const App: React.FC = () => {
           )}
         </main>
 
-        {/* MOBILE FLOATING NEW CHAT FAB */}
-        {activeTab === 'chats' && !(mode === AppMode.TEXT && activePersona) && (
+        {/* MOBILE FLOATING NEW CHAT FAB (Hidden on Explore Hub & Category Rooms so zero card/button overlap) */}
+        {activeTab === 'chats' && chatFilter !== 'all' && !(mode === AppMode.TEXT && activePersona) && (
           <button
             onClick={() => setShowNewChatModal(true)}
             className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] right-4 w-14 h-14 rounded-2xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white shadow-xl shadow-black/30 flex items-center justify-center z-30 ios-press"

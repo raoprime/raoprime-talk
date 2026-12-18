@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ------------------------------------------------------------------------
+    // GLOBALS
+    // ------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // ------------------------------------------------------------------------
+    // VALIDATION BLUEPRINTS
+    // ------------------------------------------------------------------------
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'createdAt', 'updatedAt']) 
+        && data.keys().size() == 3
+        && data.email is string && data.email.size() <= 256
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserUpdate(data, existingData) {
+      return data.updatedAt == request.time
+        && data.createdAt == existingData.createdAt
+        && data.email == existingData.email;
+    }
+
+    function isValidChat(data) {
+      return data.keys().hasAll(['personaId', 'createdAt', 'updatedAt'])
+        && data.keys().size() >= 3 && data.keys().size() <= 4
+        && data.personaId is string && data.personaId.size() <= 128
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && (!('lastMessageText' in data) || (data.lastMessageText is string && data.lastMessageText.size() <= 5000));
+    }
+
+    function isValidChatUpdate(data, existingData) {
+      return data.updatedAt == request.time
+        && data.createdAt == existingData.createdAt
+        && data.personaId == existingData.personaId;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['role', 'text', 'timestamp'])
+        && data.keys().size() == 3
+        && data.role in ['user', 'model']
+        && data.text is string && data.text.size() <= 10000
+        && data.timestamp == request.time;
+    }
+
+    // ------------------------------------------------------------------------
+    // RULES
+    // ------------------------------------------------------------------------
+    match /users/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() 
+        && request.auth.uid == userId 
+        && isValidId(userId)
+        && isValidUser(incoming());
+      allow update: if isSignedIn() 
+        && request.auth.uid == userId 
+        && isValidId(userId)
+        && isValidUserUpdate(incoming(), existing())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']);
+      allow delete: if false;
+
+      match /chats/{chatId} {
+        allow read, list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn()
+          && request.auth.uid == userId
+          && isValidId(userId) && isValidId(chatId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidChat(incoming());
+        allow update: if isSignedIn()
+          && request.auth.uid == userId
+          && isValidId(userId) && isValidId(chatId)
+          && isValidChatUpdate(incoming(), existing())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt', 'lastMessageText']);
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+
+        match /messages/{messageId} {
+          allow read, list: if isSignedIn() && request.auth.uid == userId;
+          allow create: if isSignedIn()
+            && request.auth.uid == userId
+            && isValidId(userId) && isValidId(chatId) && isValidId(messageId)
+            && exists(/databases/$(database)/documents/users/$(userId)/chats/$(chatId))
+            && isValidMessage(incoming());
+          allow update: if false; // Messages are immutable
+          allow delete: if false;
+        }
+      }
+    }
+  }
+}

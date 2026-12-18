@@ -1,0 +1,180 @@
+{
+  "purpose": "Illustrative events for a confirmed wrong answer during rapid practice. Send only the active branch to the board. Never ship this sequence as the live default.",
+  "callId": "example-call",
+  "epoch": 7,
+  "turnId": "example-turn",
+  "steps": [
+    {
+      "seq": 1,
+      "scene": "repair",
+      "mode": "replace",
+      "baseRevision": 0,
+      "audioCue": "phrase-1",
+      "say": "Tumne didn’t sahi lagaya. Ab went par dhyaan do.",
+      "ops": [
+        [
+          "sentence",
+          "line",
+          [
+            [
+              "a",
+              "She"
+            ],
+            [
+              "b",
+              "didn’t"
+            ],
+            [
+              "c",
+              "went"
+            ],
+            [
+              "d",
+              "to class."
+            ]
+          ]
+        ],
+        [
+          "mark",
+          "c",
+          "strike"
+        ]
+      ]
+    },
+    {
+      "seq": 2,
+      "scene": "repair",
+      "mode": "patch",
+      "baseRevision": 1,
+      "audioCue": "phrase-2",
+      "say": "Past ka kaam didn’t ne kar diya. Ab go lagao.",
+      "ops": [
+        [
+          "fix",
+          "c",
+          "go"
+        ],
+        [
+          "link",
+          "b",
+          "c",
+          "didn’t + V1"
+        ]
+      ]
+    },
+    {
+      "seq": 3,
+      "scene": "retry",
+      "mode": "replace",
+      "baseRevision": 0,
+      "audioCue": "phrase-3",
+      "say": "Ab ye try karo. He didn’t blank lunch. Eat ya ate?",
+      "ops": [
+        [
+          "sentence",
+          "trial",
+          [
+            [
+              "h",
+              "He"
+            ],
+            [
+              "i",
+              "didn’t"
+            ],
+            [
+              "j",
+              "___"
+            ],
+            [
+              "k",
+              "lunch."
+            ]
+          ]
+        ],
+        [
+          "ask",
+          "q2",
+          [
+            [
+              "p",
+              "eat"
+            ],
+            [
+              "q",
+              "ate"
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "graderOnly": {
+    "questionId": "q2",
+    "revision": 1,
+    "correctOptionId": "p",
+    "accept": [
+      "eat",
+      "he didn’t eat lunch"
+    ],
+    "branches": {
+      "correct": "Transfer to an original sentence using buy.",
+      "incorrect": "Circle didn’t. Offer eat / ate / eaten as a verb family and point out the base form, then use a different verb.",
+      "unclear": "Ask whether the learner meant eat or ate. Offer tap.",
+      "interrupted": "Freeze q2. Discard delayed output. Continue only after the interruption has been resolved."
+    }
+  },
+  "separateExample": {
+    "callId": "example-call",
+    "epoch": 8,
+    "turnId": "different-topic",
+    "steps": [
+      {
+        "seq": 1,
+        "scene": "cycle",
+        "mode": "replace",
+        "baseRevision": 0,
+        "audioCue": "phrase-1",
+        "say": "Teacher ne message bheja. Student ne reply kiya. Reply ka arrow chuno.",
+        "ops": [
+          [
+            "icon",
+            "sender",
+            "teacher"
+          ],
+          [
+            "icon",
+            "receiver",
+            "student"
+          ],
+          [
+            "arrow",
+            "sender",
+            "receiver",
+            "Room 12"
+          ],
+          [
+            "arrow",
+            "receiver",
+            "sender",
+            "Okay"
+          ],
+          [
+            "ask",
+            "q3",
+            [
+              [
+                "forward",
+                "Teacher to student"
+              ],
+              [
+                "back",
+                "Student to teacher"
+              ]
+            ]
+          ]
+        ]
+      }
+    ]
+  }
+}

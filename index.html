@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>RAOPRIME TALK</title>
+    <meta name="description" content="A dedicated conversational AI app offering both fast text chat and real-time voice conversations using Gemini Live." />
+    <meta property="og:title" content="RAOPRIME TALK" />
+    <meta property="og:description" content="A dedicated conversational AI app offering both fast text chat and real-time voice conversations using Gemini Live." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="RaoTalk" />
+    <meta name="theme-color" content="#090D12" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="alternate icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+    <script>
+      // Fallback error UI if any fatal script issue happens
+      window.addEventListener('error', function(e) {
+        var root = document.getElementById('root');
+        if (root && (!root.children || root.children.length === 0 || root.querySelector('.initial-loader'))) {
+          root.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;padding:24px;text-align:center;color:#fff;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:#000;">' +
+            '<h2 style="font-size:18px;font-weight:700;margin-bottom:8px;">Raoprime Talk</h2>' +
+            '<p style="font-size:14px;color:#8E8E93;margin-bottom:20px;max-width:280px;">' + (e.message || 'Please refresh to load') + '</p>' +
+            '<button onclick="window.location.reload();" style="padding:10px 20px;border-radius:12px;background:#00C298;color:#fff;border:none;font-weight:600;font-size:14px;cursor:pointer;">Reload App</button>' +
+            '</div>';
+        }
+      });
+    </script>
+  </head>
+  <body class="h-[100dvh] w-full bg-[#090D12] text-white antialiased overflow-hidden selection:bg-emerald-500/30 font-sans">
+    <div id="root" class="h-full w-full">
+      <div class="initial-loader" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;width:100%;background:#090D12;color:#FFFFFF;font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-user-select:none;user-select:none;">
+        <img src="/logo-tile.png" alt="Raoprime Talk" width="72" height="72" style="width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 8px 24px rgba(59,130,246,0.32));" />
+        <p style="margin-top:14px;font-size:12px;font-weight:600;color:#C7D2DE;letter-spacing:0.14em;text-transform:uppercase;">Raoprime Talk</p>
+      </div>
+    </div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

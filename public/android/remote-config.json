@@ -1,0 +1,18 @@
+{
+  "configVersion": 1,
+  "publishedAt": "2026-12-08",
+  "textModels": [
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash"
+  ],
+  "liveModels": [
+    "models/gemini-3.1-flash-live-preview",
+    "models/gemini-3.8-live"
+  ],
+  "announcementBanner": "",
+  "showTogetherBarOnCalls": true,
+  "showQuickCallStrip": true,
+  "personaOverrides": [],
+  "remotePersonas": []
+}

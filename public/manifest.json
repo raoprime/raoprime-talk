@@ -1,0 +1,57 @@
+{
+  "id": "/",
+  "name": "Raoprime Talk",
+  "short_name": "RaoTalk",
+  "description": "Executive conversational intelligence for messaging, voice, video, and document analysis.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090D12",
+  "theme_color": "#090D12",
+  "categories": ["communication", "productivity"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New Chat",
+      "short_name": "New Chat",
+      "description": "Start a new conversation with any AI specialist",
+      "url": "/?action=new-chat",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Call PRIME",
+      "short_name": "Call PRIME",
+      "description": "Start an instant voice call with PRIME",
+      "url": "/?call=prime",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Talk to Dr. Mira",
+      "short_name": "Dr. Mira",
+      "description": "Open Dr. Mira chat directly",
+      "url": "/?chat=dr_mira",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Calls",
+      "short_name": "Calls",
+      "description": "View call logs and start voice or video calls",
+      "url": "/?tab=calls",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

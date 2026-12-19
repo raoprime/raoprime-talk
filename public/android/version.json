@@ -1,16 +1,14 @@
 {
-  "latestVersionCode": 43,
-  "latestVersionName": "4.1",
+  "latestVersionCode": 44,
+  "latestVersionName": "4.2",
   "minRequiredVersionCode": 1,
   "apkSizeMb": "6.5 MB",
   "publishedAt": "2026-12-19",
   "apkUrl": "https://raoprime-talk.pages.dev/android/raoprime-talk-latest.apk",
   "releaseNotes": [
-    "Direct Room model lists across all 7 rooms — 1 tap opens chat immediately",
-    "Redesigned Calls tab with Virtual Mode setup, Call details & Filter sheet",
-    "Full-screen Video Call with draggable circular self-view & Audio/Virtual light UI",
-    "Light Conversation, Group Chat & Classroom Whiteboard readability upgrades",
-    "Security hardening: disabled raw token/key URL sync & validate Gemini key before saving",
-    "Mandatory update gate enforcement, duplicate-download guard & Version history dialog"
+    "Fixed AI connections card alignment inside Settings so text stays on a single crisp line",
+    "Added Gemini & DeepSeek subtitle layout matching Android & Web at all screen widths",
+    "Prevented text wrapping across Settings rows, badges & AI connection action buttons",
+    "Includes all v4.1 Rooms, Calls, Security & Mandatory Update gate improvements"
   ]
 }

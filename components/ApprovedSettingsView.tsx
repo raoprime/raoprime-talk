@@ -442,9 +442,11 @@ export const ApprovedSettingsView: React.FC<Props> = ({
           <span className="w-10 h-10 rounded-[12px] bg-[#E7F3FE] text-[#0255FB] flex items-center justify-center shrink-0">
             <KeyRound className="w-5 h-5" />
           </span>
-          <span className="ml-3 flex-1 text-[16px] font-bold text-[#0B0E2B]">AI connections</span>
-          <span className="text-[13px] text-[#4B5568] mr-1.5">Gemini & DeepSeek</span>
-          <ChevronRight className="w-5 h-5 text-[#7D8597]" />
+          <span className="ml-3 flex-1 min-w-0 flex flex-col">
+            <span className="text-[16px] font-bold text-[#0B0E2B] leading-tight truncate">AI connections</span>
+            <span className="text-[12.5px] text-[#4B5568] leading-tight truncate mt-0.5">Gemini & DeepSeek</span>
+          </span>
+          <ChevronRight className="w-5 h-5 text-[#7D8597] shrink-0" />
         </button>
 
         <button

@@ -1,15 +1,14 @@
 {
-  "latestVersionCode": 40,
-  "latestVersionName": "3.2",
+  "latestVersionCode": 41,
+  "latestVersionName": "3.3",
   "minRequiredVersionCode": 1,
   "apkSizeMb": "6.3 MB",
   "publishedAt": "2026-12-19",
   "apkUrl": "https://raoprime-talk.pages.dev/android/raoprime-talk-latest.apk",
   "releaseNotes": [
-    "New Journal + Atlas design: warm obsidian dark & calm daylight stone light theme",
-    "Floating 2-destination capsule (Home | Calls) with quick + sheet for Experts, Groups, Custom AI & Settings",
-    "Cleaner Home stream with Continue strip, real portraits & inset dividers (fixed Dr. Mira avatar)",
-    "Calm Calls tab with Favorites portrait rail, quiet Virtual Mode row & date-grouped history",
-    "Improved reading comfort (1.68x line-height), theme-adaptive code blocks & blockquotes"
+    "Groups & Rooms section right on Home with direct + Group and + AI actions",
+    "Clean Sections & Rooms index on Home (Study & Exams, Health & Care, Tech & Security, Career & Money, Law & Leaders, Life & Friends)",
+    "Dedicated Room screen with smooth back navigation, quick Voice/Video calls & + Group shortcut",
+    "Keeps calm Journal + Atlas look with exactly 2 tabs (Home | Calls)"
   ]
 }

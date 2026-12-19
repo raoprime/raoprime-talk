@@ -7,6 +7,7 @@ interface LiveCaptionsBoxProps {
   isAiSpeaking: boolean;
   isMicMuted: boolean;
   compact?: boolean;
+  darkSurface?: boolean;
   className?: string;
 }
 
@@ -17,6 +18,7 @@ const LiveCaptionsBox: React.FC<LiveCaptionsBoxProps> = ({
   isAiSpeaking,
   isMicMuted,
   compact = false,
+  darkSurface = false,
   className = '',
 }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -31,17 +33,21 @@ const LiveCaptionsBox: React.FC<LiveCaptionsBoxProps> = ({
   if (!hasCaptions) {
     return (
       <div
-        className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0B1019]/85 backdrop-blur-xl border border-white/[0.12] text-[12px] text-zinc-300 shadow-lg ${className}`}
+        className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium shadow-sm ${
+          darkSurface
+            ? 'bg-black/55 backdrop-blur-xl border border-white/15 text-white/90'
+            : 'bg-white/95 border border-[#E6E9F2] text-[#4B5568]'
+        } ${className}`}
       >
         <span
           className={`w-2 h-2 rounded-full ${
-            isMicMuted ? 'bg-red-400' : 'bg-[#25D366]'
+            isMicMuted ? 'bg-[#E55353]' : 'bg-[#22B07D]'
           }`}
         />
         <span>
           {isMicMuted
-            ? 'Mic muted · Tap Mic to speak'
-            : 'Live captions ready · Speak naturally'}
+            ? 'Mic muted · Tap Mute to speak'
+            : 'Live captions ready'}
         </span>
       </div>
     );
@@ -49,57 +55,85 @@ const LiveCaptionsBox: React.FC<LiveCaptionsBoxProps> = ({
 
   return (
     <div
-      className={`w-full rounded-[20px] bg-gradient-to-b from-[#0D1422]/90 to-[#070B13]/95 backdrop-blur-2xl border transition-colors duration-200 px-3.5 py-2.5 shadow-2xl ${
-        isAiSpeaking
-          ? 'border-[#0A84FF]/65 shadow-[0_0_24px_rgba(10,132,255,0.18)]'
-          : 'border-white/[0.14]'
+      className={`w-full rounded-[20px] px-3.5 py-3 transition-colors duration-200 ${
+        darkSurface
+          ? `bg-[#0B0E2B]/72 backdrop-blur-xl border ${isAiSpeaking ? 'border-[#3E94FF]/70' : 'border-white/15'} shadow-2xl`
+          : `bg-white/95 border ${isAiSpeaking ? 'border-[#0255FB]/40' : 'border-[#E6E9F2]'}`
       } ${className}`}
+      style={darkSurface ? undefined : { boxShadow: '0 8px 26px rgba(11, 14, 43, 0.08)' }}
     >
-      <div className="flex items-center justify-between mb-1.5">
+      <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <span
             className={`w-2 h-2 rounded-full ${
-              isAiSpeaking ? 'bg-[#0A84FF] animate-pulse' : 'bg-[#25D366]'
+              isAiSpeaking ? 'bg-[#0255FB] animate-pulse' : 'bg-[#22B07D]'
             }`}
           />
           <span
-            className={`text-[11px] font-semibold tracking-wide ${
-              isAiSpeaking ? 'text-[#93C5FD]' : 'text-zinc-400'
+            className={`text-[12px] font-bold ${
+              darkSurface ? 'text-white' : 'text-[#0B0E2B]'
             }`}
           >
             {isAiSpeaking ? `${personaName} · Speaking` : 'Live Captions'}
           </span>
         </div>
         {isMicMuted && (
-          <span className="text-[10.5px] font-medium text-red-300">Muted</span>
+          <span className={`text-[11px] font-semibold ${darkSurface ? 'text-red-300' : 'text-[#E55353]'}`}>
+            Muted
+          </span>
         )}
       </div>
 
       <div
         ref={scrollRef}
-        className={`overflow-y-auto pr-1 space-y-1.5 text-left ${
+        className={`overflow-y-auto pr-0.5 space-y-1.5 text-left ${
           compact ? 'max-h-28' : 'max-h-36'
         }`}
       >
         {userCaption.trim() && (
-          <div className="flex items-start gap-2 rounded-xl bg-white/[0.07] px-2.5 py-1.5">
-            <span className="text-[11px] font-bold text-[#60A5FA] shrink-0 pt-0.5">
+          <div
+            className={`flex items-start gap-2 rounded-xl px-2.5 py-1.5 ${
+              darkSurface ? 'bg-white/10' : 'bg-[#E7F1FE]'
+            }`}
+          >
+            <span
+              className={`text-[12px] font-bold shrink-0 ${
+                darkSurface ? 'text-[#93C5FD]' : 'text-[#0255FB]'
+              }`}
+            >
               You
             </span>
-            <p className="text-[12.5px] leading-[1.4] text-zinc-200 break-words">
+            <p
+              className={`text-[13px] leading-[1.35] break-words ${
+                darkSurface ? 'text-white/95' : 'text-[#0B0E2B]'
+              }`}
+            >
               {userCaption}
             </p>
           </div>
         )}
 
         {aiCaption.trim() && (
-          <p
-            className={`${
-              compact ? 'text-[13.5px]' : 'text-[14.5px]'
-            } leading-[1.45] font-medium text-slate-50 break-words`}
+          <div
+            className={`flex items-start gap-2 rounded-xl px-2.5 py-1.5 ${
+              darkSurface ? 'bg-white/[0.06]' : 'bg-[#F4F3FD]'
+            }`}
           >
-            {aiCaption}
-          </p>
+            <span
+              className={`text-[12px] font-bold shrink-0 ${
+                darkSurface ? 'text-[#93C5FD]' : 'text-[#0255FB]'
+              }`}
+            >
+              {personaName}
+            </span>
+            <p
+              className={`text-[13px] leading-[1.35] break-words ${
+                darkSurface ? 'text-white' : 'text-[#0B0E2B]'
+              }`}
+            >
+              {aiCaption}
+            </p>
+          </div>
         )}
       </div>
     </div>

@@ -1,0 +1,18 @@
+name = "raoprime-talk"
+main = "src/index.tsx"
+compatibility_date = "2026-12-19"
+
+[build]
+command = "npm run build"
+
+[build.upload]
+format = "modules"
+
+[[r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "raoprime-talk"
+preview_bucket_name = "raoprime-talk-dev"
+
+[site]
+bucket = "./dist"
+entry-point = "android"

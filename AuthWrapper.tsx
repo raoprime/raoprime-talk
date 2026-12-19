@@ -9,7 +9,7 @@ import {
   GoogleAuthProvider,
   signOut,
 } from 'firebase/auth';
-import { getUserGeminiApiKey, setActiveAuthUid } from './services/apiKeyService';
+import { setActiveAuthUid } from './services/apiKeyService';
 
 interface AuthContextType {
   user: User | null;
@@ -40,8 +40,6 @@ export const AuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children 
   const [guestMode, setGuestMode] = useState<boolean>(true);
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [androidIdToken, setAndroidIdToken] = useState<string>('');
-  const [copiedSyncLink, setCopiedSyncLink] = useState<boolean>(false);
 
   useEffect(() => {
     getRedirectResult(auth)
@@ -68,20 +66,6 @@ export const AuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children 
       console.warn('Auth initialization skipped:', err);
     }
   }, []);
-
-  useEffect(() => {
-    if (!user) {
-      setAndroidIdToken('');
-      return;
-    }
-    let cancelled = false;
-    user.getIdToken().then((tok) => {
-      if (!cancelled) setAndroidIdToken(tok || '');
-    }).catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
 
   const login = async () => {
     setIsSigningIn(true);
@@ -131,44 +115,6 @@ export const AuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children 
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('androidAuth') === '1';
 
-  const buildAndroidQuery = (currentUser: User) => {
-    const params = new URLSearchParams();
-    params.set('uid', currentUser.uid);
-    if (currentUser.email) params.set('email', currentUser.email);
-    if (currentUser.displayName) params.set('name', currentUser.displayName);
-    if (currentUser.refreshToken) params.set('refreshToken', currentUser.refreshToken);
-    if (androidIdToken) params.set('idToken', androidIdToken);
-    const savedKey = getUserGeminiApiKey(currentUser.uid);
-    if (savedKey) params.set('apiKey', savedKey);
-    return params.toString();
-  };
-
-  const buildAndroidReturnUrl = (currentUser: User) =>
-    `raoprimetalk://auth?${buildAndroidQuery(currentUser)}`;
-
-  const buildAndroidIntentUrl = (currentUser: User) =>
-    `intent://auth?${buildAndroidQuery(currentUser)}#Intent;scheme=raoprimetalk;package=com.raoprime.talk;end`;
-
-  const copySyncCode = async (currentUser: User) => {
-    const link = buildAndroidReturnUrl(currentUser);
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopiedSyncLink(true);
-      window.setTimeout(() => setCopiedSyncLink(false), 3000);
-    } catch {
-      window.prompt('Copy this Sync Link and paste it inside Raoprime App Settings:', link);
-    }
-  };
-
-  useEffect(() => {
-    if (!isAndroidAuthBridge || !user) return;
-    const url = buildAndroidReturnUrl(user);
-    const timer = window.setTimeout(() => {
-      window.location.href = url;
-    }, 500);
-    return () => window.clearTimeout(timer);
-  }, [isAndroidAuthBridge, user, androidIdToken]);
-
   return (
     <AuthContext.Provider
       value={{
@@ -183,57 +129,38 @@ export const AuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children 
       }}
     >
       {isAndroidAuthBridge ? (
-        <div className="min-h-screen bg-black text-white flex items-center justify-center p-6">
-          <div className="w-full max-w-sm rounded-3xl bg-[#141417] border border-[#1F1F23] p-6 text-center space-y-4">
+        <div className="min-h-screen bg-[#F6F6FE] text-[#0B0E2B] flex items-center justify-center p-6">
+          <div className="w-full max-w-sm rounded-3xl bg-white border border-[#E6E9F2] shadow-lg p-6 text-center space-y-4">
             <img
               src="/logo-tile.png"
               alt="Raoprime Talk"
               width={58}
               height={58}
-              className="mx-auto w-[58px] h-[58px] object-contain drop-shadow-[0_4px_14px_rgba(37,99,235,0.32)]"
+              className="mx-auto w-[58px] h-[58px] object-contain"
             />
-            <h1 className="text-xl font-bold">Connect Raoprime Android</h1>
-            {user ? (
-              <>
-                <p className="text-sm text-zinc-400">
-                  Signed in as {user.email || user.displayName || 'Google User'}
-                </p>
-                <a
-                  href={buildAndroidIntentUrl(user)}
-                  className="block w-full py-3 rounded-full bg-white text-black font-semibold text-sm"
-                >
-                  Open Raoprime App
-                </a>
-                <button
-                  type="button"
-                  onClick={() => copySyncCode(user)}
-                  className="block w-full py-2.5 rounded-full bg-zinc-900 border border-zinc-700 text-white font-medium text-xs"
-                >
-                  {copiedSyncLink ? 'Copied! Paste inside App Settings' : 'Copy Sync Link (Manual Fallback)'}
-                </button>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="text-xs text-zinc-400 underline"
-                >
-                  Use another Google account
-                </button>
-              </>
-            ) : (
-              <>
-                <p className="text-sm text-zinc-400">
-                  Sign in with Google to sync your account and Gemini API key to the Android app.
-                </p>
-                <button
-                  type="button"
-                  onClick={login}
-                  disabled={isSigningIn}
-                  className="w-full py-3 rounded-full bg-white text-black font-semibold text-sm disabled:opacity-60"
-                >
-                  {isSigningIn ? 'Connecting...' : 'Continue with Google'}
-                </button>
-                {authError && <p className="text-xs text-red-400">{authError}</p>}
-              </>
+            <h1 className="text-xl font-bold text-[#0B0E2B]">Secure Sign-In Notice</h1>
+            <p className="text-sm text-[#4B5568] leading-relaxed">
+              URL and clipboard credential transfer is disabled for your protection. Sign in independently on each device and enter API keys directly inside Settings &rarr; AI connections.
+            </p>
+            {user && (
+              <p className="text-xs text-[#4B5568]">
+                Web session active as {user.email || user.displayName || 'Google User'}
+              </p>
+            )}
+            <a
+              href="/"
+              className="block w-full py-3 rounded-full bg-[#0255FB] text-white font-semibold text-sm"
+            >
+              Continue to Raoprime Talk Web
+            </a>
+            {user && (
+              <button
+                type="button"
+                onClick={logout}
+                className="text-xs text-[#4B5568] underline"
+              >
+                Sign out of Web session
+              </button>
             )}
           </div>
         </div>

@@ -23,6 +23,21 @@ import CustomAiModal from './components/CustomAiModal';
 import CreateGroupModal from './components/CreateGroupModal';
 import ApiKeyModal from './components/ApiKeyModal';
 import BrandLogo from './components/BrandLogo';
+import { ApprovedHomeView } from './components/ApprovedHomeView';
+import { ApprovedRoomView } from './components/ApprovedRoomView';
+import { ApprovedAssistantView, AssistantBubbleMsg } from './components/ApprovedAssistantView';
+import { ApprovedSettingsView } from './components/ApprovedSettingsView';
+import { RaoprimeIconBottomNav, RaoprimeTopBar } from './components/RaoprimeDesignKit';
+import { ApprovedRoom, findRoomById } from './services/roomCatalog';
+import { AssistantActionCard, resolveAssistantLocalCommand } from './services/assistantActionEngine';
+import {
+  clearUserGeminiApiKey,
+  getUserDeepSeekApiKey,
+  getUserGeminiApiKey,
+  saveUserDeepSeekApiKey,
+  saveUserGeminiApiKey,
+  validateGeminiApiKey,
+} from './services/apiKeyService';
 import AppLaunchPopup from './components/AppLaunchPopup';
 import VerifiedBadge from './components/VerifiedBadge';
 import {
@@ -148,6 +163,108 @@ const App: React.FC = () => {
   const [visitedTabs, setVisitedTabs] = useState<Set<MainNavTab>>(() => new Set(['chats']));
   const [activePersona, setActivePersona] = useState<Persona | null>(PERSONAS[0]);
   const [activeGroup, setActiveGroup] = useState<AiGroup | null>(null);
+  const [activeRoom, setActiveRoom] = useState<ApprovedRoom | null>(null);
+  const [showAssistantView, setShowAssistantView] = useState(false);
+  const [showApprovedSettings, setShowApprovedSettings] = useState(false);
+  const [prefLanguage, setPrefLanguage] = useState<string>(() => safeReadStorage<string>('raoprime_pref_lang', 'Hinglish'));
+  const [prefProvider, setPrefProvider] = useState<'gemini' | 'deepseek'>(() => safeReadStorage<'gemini' | 'deepseek'>('raoprime_default_provider', 'gemini'));
+  const [prefFallback, setPrefFallback] = useState<'ask_first' | 'auto' | 'never'>(() => safeReadStorage<'ask_first' | 'auto' | 'never'>('raoprime_fallback_policy', 'ask_first'));
+  const [assistantMessages, setAssistantMessages] = useState<AssistantBubbleMsg[]>([
+    {
+      id: 'asst_welcome',
+      isUser: false,
+      text: 'Namaste! Main aapka Raoprime Talk Assistant hoon. Kisi expert, room, purani chat, group, ya settings ke liye bas puchho.',
+      cards: [
+        { id: 'w_study', type: 'OPEN_ROOM', title: 'English tutors', buttonLabel: 'Open Study Room →', targetId: 'study', iconKey: 'room_study', isPrimary: true },
+        { id: 'w_calls', type: 'OPEN_CALLS', title: 'Calls', buttonLabel: 'Open calls →', iconKey: 'calls', isPrimary: false },
+      ],
+    },
+  ]);
+
+  const handleAssistantQuery = (rawQuery: string) => {
+    const q = rawQuery.trim();
+    if (!q) return;
+    const uMsg: AssistantBubbleMsg = { id: `u_${Date.now()}`, isUser: true, text: q };
+    const resolved = resolveAssistantLocalCommand(q, allPersonas, aiGroups, callLogs);
+    const aMsg: AssistantBubbleMsg = resolved
+      ? { id: `a_${Date.now()}`, isUser: false, text: resolved.replyText, cards: resolved.cards }
+      : {
+          id: `a_${Date.now()}`,
+          isUser: false,
+          text: 'Kisi room (Study, Health, Tech, Career, Law, Life, Astrology), expert, group, ya settings ka naam likh kar seedha khol sakte hain.',
+          cards: [{ id: `s_${Date.now()}`, type: 'OPEN_SETTINGS', title: 'Settings', buttonLabel: 'Open settings →', iconKey: 'settings', isPrimary: false }],
+        };
+    setAssistantMessages((prev) => [...prev, uMsg, aMsg]);
+    if (resolved?.immediateAction && !resolved.immediateAction.requiresConfirmation) {
+      executeWebAssistantAction(resolved.immediateAction);
+    }
+  };
+
+  const executeWebAssistantAction = (card: AssistantActionCard) => {
+    switch (card.type) {
+      case 'OPEN_HOME':
+        setShowAssistantView(false);
+        setActiveRoom(null);
+        setActiveTab('chats');
+        setMode(AppMode.CONTACTS);
+        break;
+      case 'OPEN_CALLS':
+        setShowAssistantView(false);
+        setActiveRoom(null);
+        setActiveTab('calls');
+        setMode(AppMode.CONTACTS);
+        break;
+      case 'OPEN_SETTINGS':
+        setShowApprovedSettings(true);
+        break;
+      case 'OPEN_ROOM': {
+        const room = card.targetId ? findRoomById(card.targetId) : undefined;
+        if (room) {
+          setShowAssistantView(false);
+          setActiveRoom(room);
+          setActiveTab('chats');
+        }
+        break;
+      }
+      case 'OPEN_EXPERT':
+      case 'OPEN_CONVERSATION': {
+        const p = allPersonas.find((x) => x.id === card.targetId);
+        if (p) {
+          setShowAssistantView(false);
+          setActiveRoom(null);
+          startText(p);
+        }
+        break;
+      }
+      case 'OPEN_GROUP': {
+        const g = aiGroups.find((x) => x.id === card.targetId);
+        if (g) {
+          setShowAssistantView(false);
+          setActiveRoom(null);
+          openAiGroup(g);
+        }
+        break;
+      }
+      case 'CREATE_GROUP':
+        setShowCreateGroupModal(true);
+        break;
+      case 'START_VOICE_CALL': {
+        const p = allPersonas.find((x) => x.id === card.targetId);
+        if (p) startVoice(p);
+        break;
+      }
+      case 'START_VIDEO_CALL': {
+        const p = allPersonas.find((x) => x.id === card.targetId);
+        if (p) startVideo(p);
+        break;
+      }
+      case 'CHANGE_THEME':
+        if (card.targetId === 'dark' || card.targetId === 'light') {
+          setThemeMode(card.targetId);
+        }
+        break;
+    }
+  };
   const [showAppLaunchPopup, setShowAppLaunchPopup] = useState<boolean>(false);
 
   useEffect(() => {
@@ -932,12 +1049,10 @@ const App: React.FC = () => {
     return null;
   };
 
+  // Strict 2-destination navigation lock across mobile AND desktop (Home | Calls only)
   const navItems: { id: MainNavTab; label: string; icon: React.ComponentType<{ active?: boolean; className?: string }> }[] = [
-    { id: 'chats', label: 'Chats', icon: AppleChatsIcon },
-    { id: 'thoughts', label: 'Thoughts', icon: AppleThoughtsIcon },
+    { id: 'chats', label: 'Home', icon: AppleChatsIcon },
     { id: 'calls', label: 'Calls', icon: AppleCallsIcon },
-    { id: 'experts', label: 'Directory', icon: AppleDirectoryIcon },
-    { id: 'docs', label: 'Docs', icon: AppleDocsIcon },
   ];
 
   // Reusable Chats Inbox Column (WhatsApp Desktop / Mobile List)
@@ -2043,65 +2158,118 @@ const App: React.FC = () => {
 
       {/* ================= MAIN WORKSPACE AREA ================= */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        {/* MOBILE TOP BAR (RAOPRIME Executive Frosted Header) */}
-        {!(mode === AppMode.TEXT && activePersona) && (
-          <header className="md:hidden min-h-[calc(56px+env(safe-area-inset-top))] px-4 pt-[env(safe-area-inset-top)] ios-glass border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0 z-20">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <BrandLogo size={30} />
-              <h1 className="font-display text-[20px] font-bold text-[var(--text-primary)] tracking-[-0.02em] truncate">
-                Raoprime Talk
-              </h1>
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                onClick={() => setShowIncomingTestModal(true)}
-                className="w-9 h-9 rounded-full hover:bg-[var(--bg-surface-hover)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors ios-press"
-                title="Call Simulator"
-                aria-label="Call Simulator"
-              >
-                <BellRing className="w-[18px] h-[18px]" strokeWidth={1.9} />
-              </button>
-              <button
-                onClick={() => setShowSearchOverlay(true)}
-                className="w-9 h-9 rounded-full hover:bg-[var(--bg-surface-hover)] flex items-center justify-center text-[var(--text-primary)] transition-colors ios-press"
-                title="Global Search"
-                aria-label="Global Search"
-              >
-                <Search className="w-[18px] h-[18px]" strokeWidth={1.95} />
-              </button>
-              <button
-                onClick={() => setShowProfileSettingsModal(true)}
-                className="relative w-9 h-9 rounded-full hover:bg-[var(--bg-surface-hover)] flex items-center justify-center text-[var(--text-primary)] transition-colors ios-press"
-                title="Account & Settings"
-                aria-label="Account & Settings"
-              >
-                {user?.photoURL ? (
-                  <img src={user.photoURL} alt="Account" className="w-7 h-7 rounded-full object-cover border border-[var(--border-subtle)]" />
-                ) : (
-                  <Settings className="w-[18px] h-[18px]" strokeWidth={1.9} />
-                )}
-                <span
-                  className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-[var(--bg-rail)] ${
-                    hasApiKey ? 'bg-emerald-500' : 'bg-amber-500'
-                  }`}
-                />
-              </button>
-            </div>
-          </header>
+        {/* MOBILE TOP BAR: Only shown on secondary Calls/Docs views; Home, Room & Assistant render the locked RaoprimeTopBar */}
+        {!(mode === AppMode.TEXT && activePersona) && activeTab !== 'chats' && (
+          <div className="md:hidden shrink-0 z-20 bg-white">
+            <RaoprimeTopBar onOpenSettings={() => { setShowApprovedSettings(true); setActiveTab('chats'); }} />
+          </div>
         )}
 
         {/* CONTENT BODY (Persistent Tab Caching: visited tabs stay mounted in memory) */}
         <main className="flex-1 min-h-0 flex overflow-hidden relative">
           {/* CHATS TAB: Responsive Split View on lg+, Single Pane on mobile/tablet */}
           <div className={`${activeTab === 'chats' ? 'flex' : 'hidden'} flex-1 min-w-0 h-full overflow-hidden`}>
-              {/* Inbox Column: Always visible on lg+, hidden on <lg when TextChat is open */}
+              {/* Approved Visual Lock Home / Assistant / Room Column */}
               <div
-                className={`w-full lg:w-[376px] xl:w-[400px] lg:border-r border-[var(--border-subtle)] shrink-0 h-full overflow-hidden ${
+                className={`w-full lg:w-[390px] xl:w-[412px] lg:border-r border-[var(--border-subtle)] shrink-0 h-full overflow-hidden ${
                   mode === AppMode.TEXT && activePersona ? 'hidden lg:flex flex-col' : 'flex flex-col'
                 }`}
               >
-                {renderInboxList()}
+                {showApprovedSettings ? (
+                  <ApprovedSettingsView
+                    geminiKey={getUserGeminiApiKey(user?.uid)}
+                    deepSeekKey={getUserDeepSeekApiKey(user?.uid)}
+                    preferredLanguage={prefLanguage}
+                    userName={user?.displayName || 'Friend'}
+                    defaultProvider={prefProvider}
+                    fallbackPolicy={prefFallback}
+                    onClose={() => setShowApprovedSettings(false)}
+                    onSaveGeminiKey={async (k) => {
+                      const res = await validateGeminiApiKey(k);
+                      if (res.valid) { saveUserGeminiApiKey(k, user?.uid); setHasApiKey(true); }
+                      return { ok: res.valid, error: res.error };
+                    }}
+                    onRemoveGeminiKey={() => { clearUserGeminiApiKey(user?.uid); setHasApiKey(Boolean(getActiveGeminiApiKey())); }}
+                    onSaveDeepSeekKey={async (k) => {
+                      try {
+                        const r = await fetch('https://api.deepseek.com/models', { headers: { Authorization: `Bearer ${k}` } });
+                        if (!r.ok) return { ok: false, error: `HTTP ${r.status}: DeepSeek rejected this API key` };
+                        saveUserDeepSeekApiKey(k, user?.uid);
+                        return { ok: true };
+                      } catch {
+                        return { ok: false, error: 'Network error while verifying DeepSeek key' };
+                      }
+                    }}
+                    onRemoveDeepSeekKey={() => saveUserDeepSeekApiKey('', user?.uid)}
+                    onSaveLanguage={(lang) => { setPrefLanguage(lang); try { localStorage.setItem('raoprime_pref_lang', JSON.stringify(lang)); } catch {} }}
+                    onSaveDefaultProvider={(p) => { setPrefProvider(p); try { localStorage.setItem('raoprime_default_provider', JSON.stringify(p)); } catch {} }}
+                    onSaveFallbackPolicy={(pol) => { setPrefFallback(pol); try { localStorage.setItem('raoprime_fallback_policy', JSON.stringify(pol)); } catch {} }}
+                  />
+                ) : showAssistantView ? (
+                  <ApprovedAssistantView
+                    messages={assistantMessages}
+                    onBack={() => setShowAssistantView(false)}
+                    onOpenSettings={() => setShowApprovedSettings(true)}
+                    onOpenTools={() => setShowNewChatModal(true)}
+                    onStartVoice={() => {
+                      const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+                      if (!SpeechRec) { triggerToast('Voice input is not supported in this browser'); return; }
+                      const rec = new SpeechRec();
+                      rec.lang = 'en-IN';
+                      rec.onresult = (e: any) => {
+                        const txt = e?.results?.[0]?.[0]?.transcript;
+                        if (txt) handleAssistantQuery(txt);
+                      };
+                      rec.start();
+                    }}
+                    onSend={handleAssistantQuery}
+                    onAction={executeWebAssistantAction}
+                  />
+                ) : activeRoom ? (
+                  <ApprovedRoomView
+                    room={activeRoom}
+                    allPersonas={allPersonas}
+                    groups={aiGroups}
+                    onClose={() => setActiveRoom(null)}
+                    onOpenSettings={() => setShowApprovedSettings(true)}
+                    onOpenPersona={(p) => startText(p)}
+                    onOpenGroup={(g) => openAiGroup(g)}
+                    onCreateGroup={() => setShowCreateGroupModal(true)}
+                  />
+                ) : (
+                  <ApprovedHomeView
+                    groups={aiGroups}
+                    onOpenSettings={() => setShowApprovedSettings(true)}
+                    onOpenAssistant={(q, voice) => {
+                      setActiveRoom(null);
+                      setShowAssistantView(true);
+                      if (q) handleAssistantQuery(q);
+                      if (voice) {
+                        const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+                        if (!SpeechRec) {
+                          triggerToast('Voice input is not supported in this browser. Type your message instead.');
+                        } else {
+                          try {
+                            const rec = new SpeechRec();
+                            rec.lang = 'en-IN';
+                            rec.onresult = (e: any) => {
+                              const txt = e?.results?.[0]?.[0]?.transcript;
+                              if (txt) handleAssistantQuery(txt);
+                            };
+                            rec.onerror = () => triggerToast('Microphone access denied. You can continue typing.');
+                            rec.start();
+                          } catch {
+                            triggerToast('Could not access microphone. You can continue typing.');
+                          }
+                        }
+                      }
+                    }}
+                    onOpenTools={() => setShowNewChatModal(true)}
+                    onOpenRoom={(r) => { setShowAssistantView(false); setActiveRoom(r); }}
+                    onOpenGroup={(g) => openAiGroup(g)}
+                    onOpenCreateGroup={() => setShowCreateGroupModal(true)}
+                  />
+                )}
               </div>
 
               {/* Active Conversation Column */}
@@ -2158,7 +2326,7 @@ const App: React.FC = () => {
 
           {/* CALLS TAB (Cached once visited) */}
           {visitedTabs.has('calls') && (
-            <div className={`${activeTab === 'calls' ? 'flex-1' : 'hidden'} overflow-y-auto custom-scrollbar pb-24 md:pb-6`}>
+            <div className={`${activeTab === 'calls' ? 'flex-1' : 'hidden'} bg-white overflow-y-auto custom-scrollbar pb-[56px] md:pb-0`}>
               <CallsTab
                 personas={allPersonas}
                 callLogs={callLogs}
@@ -2169,6 +2337,11 @@ const App: React.FC = () => {
                   setCallLogs([]);
                   triggerToast('Call history cleared');
                 }}
+                onRemoveLog={(id) => {
+                  setCallLogs((prev) => prev.filter((l) => l.id !== id));
+                  triggerToast('Removed from call history');
+                }}
+                onOpenConversation={(p) => startText(p)}
                 onOpenTestSimulator={() => setShowIncomingTestModal(true)}
               />
             </div>
@@ -2201,48 +2374,20 @@ const App: React.FC = () => {
           </button>
         )}
 
-        {/* MOBILE BOTTOM NAVIGATION BAR (WhatsApp + Apple Vibrancy) */}
+        {/* MOBILE BOTTOM NAVIGATION BAR — STRICT VISUAL LOCK: Icon-only Home | Calls */}
         {!(mode === AppMode.TEXT && activePersona) && (
-          <nav className="apple-tab-dock md:hidden shrink-0 ios-glass-bar px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] grid grid-cols-5 gap-1 z-30">
-            {navItems.map(({ id, label, icon: Icon }) => {
-              const isActive = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  onClick={() => {
-                    setActiveTab(id);
-                    if (id !== 'chats') setMode(AppMode.CONTACTS);
-                  }}
-                  className="min-h-[50px] flex flex-col items-center justify-center gap-0.5 transition-colors ios-press relative"
-                >
-                  <div
-                    className={`px-4 py-1 rounded-full transition-colors ${
-                      isActive
-                        ? 'bg-[var(--accent-light)] text-[var(--accent-primary)]'
-                        : 'text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    <Icon
-                      active={isActive}
-                      className="w-[22px] h-[22px]"
-                    />
-                  </div>
-                  <span
-                    className={`text-[12px] tracking-tight ${
-                      isActive ? 'font-bold text-[var(--accent-primary)]' : 'font-semibold text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {label}
-                  </span>
-                  {id === 'chats' && unreadIds.length > 0 && (
-                    <span className="absolute top-0.5 right-3.5 min-w-[16px] h-4 px-1 rounded-full bg-[var(--accent-primary)] text-white text-[12px] font-bold flex items-center justify-center leading-none">
-                      {unreadIds.length}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+          <div className="md:hidden shrink-0 z-30">
+            <RaoprimeIconBottomNav
+              active={activeTab === 'calls' ? 'calls' : 'home'}
+              onSelect={(tab) => {
+                setShowApprovedSettings(false);
+                setActiveRoom(null);
+                setShowAssistantView(false);
+                setMode(AppMode.CONTACTS);
+                setActiveTab(tab === 'calls' ? 'calls' : 'chats');
+              }}
+            />
+          </div>
         )}
       </div>
       </Suspense>

@@ -252,64 +252,87 @@ export const TogetherMode: React.FC<TogetherModeProps> = ({
         />
       )}
 
-      {/* Top Header Actions (Minimize Left, Switch Camera & Back to Video Right) */}
-      <div className={`relative z-30 p-4 sm:p-6 flex items-center justify-between transition-all duration-300 ${
+      {/* Top Header Actions (Minimize, Live Tier, Audio | Video | Virtual Mode Track, Switch Camera) */}
+      <div className={`relative z-30 p-4 sm:p-5 flex flex-col items-center gap-3 transition-all duration-300 ${
         showControls || showShareMenu || showSpaceSelector ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       }`}>
-        {/* Left Action: Minimize */}
-        <button 
-          onClick={(e) => {
-            e.stopPropagation();
-            resetInactivityTimer();
-            if (onMinimize) onMinimize();
-            else liveSession.setMode('minimized');
-          }}
-          className="min-w-[48px] min-h-[48px] px-3.5 py-2.5 rounded-2xl bg-black/70 backdrop-blur-xl border border-white/20 text-white hover:bg-black transition-all shadow-xl flex items-center gap-2 text-xs font-semibold cursor-pointer active:scale-95"
-          title="Minimize Virtual Mode"
-          aria-label="Minimize Virtual Mode"
-        >
-          <Minimize2 className="w-5 h-5 text-white/90" />
-          <span className="hidden sm:inline">Minimize</span>
-        </button>
+        <div className="w-full flex items-center justify-between gap-2">
+          {/* Left Action: Minimize */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              resetInactivityTimer();
+              if (onMinimize) onMinimize();
+              else liveSession.setMode('minimized');
+            }}
+            className="w-10 h-10 rounded-full bg-white/95 border border-[#E6E9F2] text-[#0B0E2B] hover:bg-white transition-all shadow-md flex items-center justify-center cursor-pointer active:scale-95"
+            title="Minimize Virtual Mode"
+            aria-label="Minimize Virtual Mode"
+          >
+            <Minimize2 className="w-4 h-4" />
+          </button>
 
-        {/* Center Tier Indicator (1 / 2 / 3 only) */}
-        <span
-          className="w-7 h-7 rounded-full bg-black/70 backdrop-blur-xl border border-white/20 text-xs font-mono-tabular font-bold text-white inline-flex items-center justify-center shadow-xl"
-          data-testid="call-live-tier-badge"
-        >
-          {liveSession.activeLiveTier}
-        </span>
+          {/* Center Status & Tier Pill (1 / 2 / 3 only) */}
+          <div className="h-10 px-4 rounded-full bg-white/95 border border-[#E6E9F2] shadow-md inline-flex items-center gap-2">
+            <span className="text-[13.5px] font-bold text-[#0B0E2B]">Virtual Call</span>
+            <span
+              className="w-5 h-5 rounded-full border border-[#0255FB]/45 bg-[#E7F3FE] text-[11px] font-mono-tabular font-bold text-[#0255FB] inline-flex items-center justify-center"
+              data-testid="call-live-tier-badge"
+            >
+              {liveSession.activeLiveTier}
+            </span>
+          </div>
 
-        {/* Right Actions: Switch Camera & Back to Video */}
-        <div className="flex items-center gap-2">
-          {liveSession.isCameraOn && (
-            <button 
+          {/* Right Action: Switch Camera (or spacer) */}
+          {liveSession.isCameraOn ? (
+            <button
               onClick={(e) => {
                 e.stopPropagation();
                 resetInactivityTimer();
                 liveSession.flipCamera();
               }}
-              className="min-w-[48px] min-h-[48px] px-3.5 py-2.5 rounded-2xl bg-black/70 backdrop-blur-xl border border-white/20 text-white hover:bg-black transition-all shadow-xl flex items-center gap-2 text-xs font-semibold cursor-pointer active:scale-95"
+              className="w-10 h-10 rounded-full bg-white/95 border border-[#E6E9F2] text-[#0B0E2B] hover:bg-white transition-all shadow-md flex items-center justify-center cursor-pointer active:scale-95"
               title={`Switch Camera (${liveSession.facingMode === 'user' ? 'Front' : 'Rear'})`}
               aria-label="Switch Camera"
             >
-              <SwitchCamera className="w-5 h-5 text-white" />
-              <span className="hidden sm:inline">{liveSession.facingMode === 'user' ? 'Front' : 'Rear'}</span>
+              <SwitchCamera className="w-4 h-4" />
             </button>
+          ) : (
+            <div className="w-10 shrink-0" />
           )}
+        </div>
 
-          <button 
-            onClick={(e) => {
-              e.stopPropagation();
+        {/* Light Approved Audio | Video | Virtual Mode Track (Page 48) */}
+        <div
+          className="p-1 rounded-full bg-white/95 border border-[#E6E9F2] shadow-md inline-flex items-center gap-1"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              resetInactivityTimer();
+              liveSession.setMode('audio');
+              if (liveSession.isCameraOn) liveSession.toggleCamera();
+            }}
+            className="px-5 py-1.5 rounded-full text-[#0B0E2B] hover:bg-[#F3F6FD] text-[13px] font-semibold transition-colors"
+          >
+            Audio
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               resetInactivityTimer();
               liveSession.setMode('video');
             }}
-            className="min-w-[48px] min-h-[48px] px-4 py-2.5 rounded-2xl bg-black/70 backdrop-blur-xl border border-white/20 text-white hover:bg-black transition-all shadow-xl flex items-center gap-2 text-xs font-semibold cursor-pointer active:scale-95"
-            title="Back to Video Call"
-            aria-label="Back to Video Call"
+            className="px-5 py-1.5 rounded-full text-[#0B0E2B] hover:bg-[#F3F6FD] text-[13px] font-semibold transition-colors"
           >
-            <Video className="w-5 h-5 text-white" />
-            <span>Back to Video</span>
+            Video
+          </button>
+          <button
+            type="button"
+            className="px-5 py-1.5 rounded-full bg-[#0255FB] text-white text-[13px] font-semibold"
+          >
+            Virtual
           </button>
         </div>
       </div>

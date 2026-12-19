@@ -1,15 +1,15 @@
 {
-  "latestVersionCode": 39,
-  "latestVersionName": "3.1",
+  "latestVersionCode": 40,
+  "latestVersionName": "3.2",
   "minRequiredVersionCode": 1,
   "apkSizeMb": "6.3 MB",
-  "publishedAt": "2026-12-18",
+  "publishedAt": "2026-12-19",
   "apkUrl": "https://raoprime-talk.pages.dev/android/raoprime-talk-latest.apk",
   "releaseNotes": [
-    "Full Explore Hub on Home: Pinned Astro Baba spotlight + 2x3 Category Rooms + Your Rooms",
-    "Dedicated Category Room screens with Chat, Voice & Video quick actions",
-    "Clean Chat screen: larger Video, Voice & 3-line Menu buttons with clutter moved inside menu",
-    "Featured Virtual Mode launch card on Calls tab with contact picker & Start button",
-    "Smooth single-scroll Info sheet + circular Voice, Video & Virtual buttons, auto high-quota chat routing"
+    "New Journal + Atlas design: warm obsidian dark & calm daylight stone light theme",
+    "Floating 2-destination capsule (Home | Calls) with quick + sheet for Experts, Groups, Custom AI & Settings",
+    "Cleaner Home stream with Continue strip, real portraits & inset dividers (fixed Dr. Mira avatar)",
+    "Calm Calls tab with Favorites portrait rail, quiet Virtual Mode row & date-grouped history",
+    "Improved reading comfort (1.68x line-height), theme-adaptive code blocks & blockquotes"
   ]
 }

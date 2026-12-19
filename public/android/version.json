@@ -1,14 +1,14 @@
 {
-  "latestVersionCode": 44,
-  "latestVersionName": "4.2",
+  "latestVersionCode": 45,
+  "latestVersionName": "4.3",
   "minRequiredVersionCode": 1,
   "apkSizeMb": "6.5 MB",
-  "publishedAt": "2026-12-19",
+  "publishedAt": "2026-12-20",
   "apkUrl": "https://raoprime-talk.pages.dev/android/raoprime-talk-latest.apk",
   "releaseNotes": [
-    "Fixed AI connections card alignment inside Settings so text stays on a single crisp line",
-    "Added Gemini & DeepSeek subtitle layout matching Android & Web at all screen widths",
-    "Prevented text wrapping across Settings rows, badges & AI connection action buttons",
-    "Includes all v4.1 Rooms, Calls, Security & Mandatory Update gate improvements"
+    "Home and Calls now close Settings. Returning from a settings page keeps your scroll position.",
+    "Back closes chat search without leaving the conversation.",
+    "Call history no longer shows sample calls. Long speaker names leave more room for captions.",
+    "Ekta Mam's empty Live Board now offers suggested lesson topics."
   ]
 }

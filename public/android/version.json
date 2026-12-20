@@ -1,15 +1,14 @@
 {
-  "latestVersionCode": 46,
-  "latestVersionName": "4.4",
+  "latestVersionCode": 47,
+  "latestVersionName": "4.5",
   "minRequiredVersionCode": 1,
   "apkSizeMb": "6.5 MB",
   "publishedAt": "2026-12-20",
   "apkUrl": "https://raoprime-talk.pages.dev/android/raoprime-talk-latest.apk",
   "releaseNotes": [
-    "Ekta Mam's Live Board now launches interactive animated grammar lessons with Play/Pause, Next/Prev, highlights & quiz",
-    "Redesigned Video Call with blurred ambient backdrop, crisp speaking-reactive portrait card & dedicated preview hide button",
-    "Fixed CameraX thread & bitmap memory leaks for smoother, cooler video calls",
-    "Fixed Virtual Mode light/dark contrast, frosted glass space & doc chips, and removed non-functional board toggle",
-    "Upgraded CallForegroundService for Android 14+ video calls (microphone|camera) & HIGH importance channel"
+    "Redesigned Audio Call screen with soft ambient aura, centered portrait stage & live voice status chip",
+    "Added floating frosted-glass capsule call controls dock (Mute, End, Speaker) with cleaner contrast",
+    "Polished Live Captions card spacing and min-height so captions stay crisp on compact screens",
+    "Improved 11-bar voice waveform responsiveness and removed dead video layout code"
   ]
 }

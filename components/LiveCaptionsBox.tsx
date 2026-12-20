@@ -31,81 +31,48 @@ const LiveCaptionsBox: React.FC<LiveCaptionsBoxProps> = ({
   }, [userCaption, aiCaption, hasCaptions]);
 
   if (!hasCaptions) {
+    if (!isMicMuted) return null;
     return (
       <div
-        className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium shadow-sm ${
+        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold ${
           darkSurface
-            ? 'bg-black/55 backdrop-blur-xl border border-white/15 text-white/90'
-            : 'bg-white/95 border border-[#E6E9F2] text-[#4B5568]'
+            ? 'bg-black/55 backdrop-blur-md border border-white/15 text-white'
+            : 'bg-white/95 border border-[#FEE2E2] text-[#DC2626]'
         } ${className}`}
       >
-        <span
-          className={`w-2 h-2 rounded-full ${
-            isMicMuted ? 'bg-[#E55353]' : 'bg-[#22B07D]'
-          }`}
-        />
-        <span>
-          {isMicMuted
-            ? 'Mic muted · Tap Mute to speak'
-            : 'Live captions ready'}
-        </span>
+        <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
+        <span>Muted</span>
       </div>
     );
   }
 
   return (
     <div
-      className={`w-full rounded-[20px] px-3.5 py-3 transition-colors duration-200 ${
+      className={`w-full rounded-[16px] px-3.5 py-2.5 transition-colors duration-200 ${
         darkSurface
-          ? `bg-[#0B0E2B]/72 backdrop-blur-xl border ${isAiSpeaking ? 'border-[#3E94FF]/70' : 'border-white/15'} shadow-2xl`
-          : `bg-white/95 border ${isAiSpeaking ? 'border-[#0255FB]/40' : 'border-[#E6E9F2]'}`
+          ? 'bg-black/60 backdrop-blur-xl border border-white/15 shadow-xl'
+          : `bg-white/92 border ${isAiSpeaking ? 'border-[#0255FB]/45' : 'border-[#E6E9F2]'}`
       } ${className}`}
-      style={darkSurface ? undefined : { boxShadow: '0 8px 26px rgba(11, 14, 43, 0.08)' }}
+      style={darkSurface ? undefined : { boxShadow: '0 6px 20px rgba(11, 14, 43, 0.08)' }}
     >
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-2">
-          <span
-            className={`w-2 h-2 rounded-full ${
-              isAiSpeaking ? 'bg-[#0255FB] animate-pulse' : 'bg-[#22B07D]'
-            }`}
-          />
-          <span
-            className={`text-[12px] font-bold ${
-              darkSurface ? 'text-white' : 'text-[#0B0E2B]'
-            }`}
-          >
-            {isAiSpeaking ? `${personaName} · Speaking` : 'Live Captions'}
-          </span>
-        </div>
-        {isMicMuted && (
-          <span className={`text-[11px] font-semibold ${darkSurface ? 'text-red-300' : 'text-[#E55353]'}`}>
-            Muted
-          </span>
-        )}
-      </div>
-
       <div
         ref={scrollRef}
-        className={`overflow-y-auto pr-0.5 space-y-1.5 text-left ${
-          compact ? 'max-h-28' : 'max-h-36'
+        className={`overflow-y-auto space-y-2 text-left ${
+          compact ? 'max-h-[104px]' : 'max-h-[132px]'
         }`}
       >
         {userCaption.trim() && (
-          <div
-            className={`flex items-start gap-2 rounded-xl px-2.5 py-1.5 ${
-              darkSurface ? 'bg-white/10' : 'bg-[#E7F1FE]'
-            }`}
-          >
-            <span
-              className={`text-[12px] font-bold shrink-0 ${
-                darkSurface ? 'text-[#93C5FD]' : 'text-[#0255FB]'
+          <div>
+            <div
+              className={`text-[10px] font-bold uppercase tracking-[0.06em] mb-0.5 ${
+                darkSurface ? 'text-[#93C5FD]' : 'text-[#0255FB]/80'
               }`}
             >
               You
-            </span>
+            </div>
             <p
-              className={`text-[13px] leading-[1.35] break-words ${
-                darkSurface ? 'text-white/95' : 'text-[#0B0E2B]'
+              className={`text-[14px] leading-[1.36] break-words ${
+                darkSurface ? 'text-white/90' : 'text-[#4B5568]'
               }`}
             >
               {userCaption}
@@ -114,20 +81,21 @@ const LiveCaptionsBox: React.FC<LiveCaptionsBoxProps> = ({
         )}
 
         {aiCaption.trim() && (
-          <div
-            className={`flex items-start gap-2 rounded-xl px-2.5 py-1.5 ${
-              darkSurface ? 'bg-white/[0.06]' : 'bg-[#F4F3FD]'
-            }`}
-          >
-            <span
-              className={`text-[12px] font-bold shrink-0 ${
-                darkSurface ? 'text-[#93C5FD]' : 'text-[#0255FB]'
-              }`}
-            >
-              {personaName}
-            </span>
+          <div>
+            <div className="flex items-center gap-1.5 mb-0.5">
+              {isAiSpeaking && (
+                <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${darkSurface ? 'bg-[#60A5FA]' : 'bg-[#0255FB]'}`} />
+              )}
+              <span
+                className={`text-[10px] font-bold uppercase tracking-[0.06em] ${
+                  darkSurface ? 'text-[#60A5FA]' : 'text-[#0255FB]'
+                }`}
+              >
+                {personaName}
+              </span>
+            </div>
             <p
-              className={`text-[13px] leading-[1.35] break-words ${
+              className={`text-[14.5px] leading-[1.38] font-medium break-words ${
                 darkSurface ? 'text-white' : 'text-[#0B0E2B]'
               }`}
             >

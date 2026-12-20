@@ -200,19 +200,21 @@ const App: React.FC = () => {
     }
   };
 
+  const navigateToMainTab = (tab: MainNavTab) => {
+    setShowApprovedSettings(false);
+    setActiveRoom(null);
+    setShowAssistantView(false);
+    setMode(AppMode.CONTACTS);
+    setActiveTab(tab);
+  };
+
   const executeWebAssistantAction = (card: AssistantActionCard) => {
     switch (card.type) {
       case 'OPEN_HOME':
-        setShowAssistantView(false);
-        setActiveRoom(null);
-        setActiveTab('chats');
-        setMode(AppMode.CONTACTS);
+        navigateToMainTab('chats');
         break;
       case 'OPEN_CALLS':
-        setShowAssistantView(false);
-        setActiveRoom(null);
-        setActiveTab('calls');
-        setMode(AppMode.CONTACTS);
+        navigateToMainTab('calls');
         break;
       case 'OPEN_SETTINGS':
         setShowApprovedSettings(true);
@@ -402,9 +404,14 @@ const App: React.FC = () => {
     safeReadStorage<string[]>('raoprime_unread_ids', ['dr_ruhi_rao', 'doctor'])
   );
 
-  const [callLogs, setCallLogs] = useState<CallLogItem[]>(() =>
-    safeReadStorage<CallLogItem[]>('raoprime_call_logs', SAMPLE_CALL_LOGS)
-  );
+  const [callLogs, setCallLogs] = useState<CallLogItem[]>(() => {
+    const saved = safeReadStorage<CallLogItem[]>('raoprime_call_logs', []);
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(log => log && typeof log.id === 'string' &&
+      !SAMPLE_CALL_LOGS.some(sample => sample.id === log.id &&
+        sample.personaId === log.personaId && sample.duration === log.duration)
+    );
+  });
 
   const [statusUpdates, setStatusUpdates] = useState<StatusUpdate[]>(() =>
     safeReadStorage<StatusUpdate[]>('raoprime_status_updates', SAMPLE_UPDATES)
@@ -982,7 +989,7 @@ const App: React.FC = () => {
     setArchivedIds([]);
     setFavoriteIds([]);
     setUnreadIds([]);
-    setCallLogs(SAMPLE_CALL_LOGS);
+    setCallLogs([]);
     setStatusUpdates(SAMPLE_UPDATES);
     setShowProfileSettingsModal(false);
     triggerToast('Local data reset complete');
@@ -2086,10 +2093,7 @@ const App: React.FC = () => {
             return (
               <button
                 key={id}
-                onClick={() => {
-                  setActiveTab(id);
-                  if (id !== 'chats') setMode(AppMode.CONTACTS);
-                }}
+                onClick={() => navigateToMainTab(id)}
                 className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-colors ios-press ${
                   isActive
                     ? 'bg-[var(--accent-light)] text-[var(--accent-primary)]'
@@ -2363,7 +2367,7 @@ const App: React.FC = () => {
         </main>
 
         {/* MOBILE FLOATING NEW CHAT FAB (Hidden on Explore Hub & Category Rooms so zero card/button overlap) */}
-        {activeTab === 'chats' && chatFilter !== 'all' && !(mode === AppMode.TEXT && activePersona) && (
+        {activeTab === 'chats' && !showApprovedSettings && !activeRoom && !showAssistantView && chatFilter !== 'all' && !(mode === AppMode.TEXT && activePersona) && (
           <button
             onClick={() => setShowNewChatModal(true)}
             className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] right-4 w-14 h-14 rounded-2xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white shadow-xl shadow-black/30 flex items-center justify-center z-30 ios-press"
@@ -2379,13 +2383,7 @@ const App: React.FC = () => {
           <div className="md:hidden shrink-0 z-30">
             <RaoprimeIconBottomNav
               active={activeTab === 'calls' ? 'calls' : 'home'}
-              onSelect={(tab) => {
-                setShowApprovedSettings(false);
-                setActiveRoom(null);
-                setShowAssistantView(false);
-                setMode(AppMode.CONTACTS);
-                setActiveTab(tab === 'calls' ? 'calls' : 'chats');
-              }}
+              onSelect={(tab) => navigateToMainTab(tab === 'calls' ? 'calls' : 'chats')}
             />
           </div>
         )}

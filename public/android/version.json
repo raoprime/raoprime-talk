@@ -1,12 +1,13 @@
 {
-  "latestVersionCode": 49,
-  "latestVersionName": "4.7",
+  "latestVersionCode": 50,
+  "latestVersionName": "4.8",
   "minRequiredVersionCode": 1,
   "apkSizeMb": "6.5 MB",
-  "publishedAt": "2026-12-20",
+  "publishedAt": "2026-12-21",
   "apkUrl": "https://raoprime-talk.pages.dev/android/raoprime-talk-latest.apk",
   "releaseNotes": [
-    "Faster 7s live call setup timeout & instant model/tier fallback so calls never linger on Connecting...",
-    "Includes redesigned Audio Call screen with frosted-glass capsule dock & polished Live Captions"
+    "Dedicated fast WebSocket client (8s connect timeout, 15s keep-alive ping, zero read timeout) for faster live calls",
+    "Starts WebSocket handshake in parallel before audio routing/notification setup",
+    "Tighter 5.5s setup timeout for faster automatic model fallback"
   ]
 }

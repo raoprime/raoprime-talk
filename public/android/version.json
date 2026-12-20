@@ -1,13 +1,12 @@
 {
-  "latestVersionCode": 48,
-  "latestVersionName": "4.6",
+  "latestVersionCode": 49,
+  "latestVersionName": "4.7",
   "minRequiredVersionCode": 1,
   "apkSizeMb": "6.5 MB",
   "publishedAt": "2026-12-20",
   "apkUrl": "https://raoprime-talk.pages.dev/android/raoprime-talk-latest.apk",
   "releaseNotes": [
-    "Fixed live call connection getting stuck on Connecting... with a 12s setup timeout and automatic model/tier fallback",
-    "Shows clear timeout/API-key error message instead of hanging indefinitely",
+    "Faster 7s live call setup timeout & instant model/tier fallback so calls never linger on Connecting...",
     "Includes redesigned Audio Call screen with frosted-glass capsule dock & polished Live Captions"
   ]
 }

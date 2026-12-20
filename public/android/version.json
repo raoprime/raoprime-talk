@@ -1,14 +1,13 @@
 {
-  "latestVersionCode": 47,
-  "latestVersionName": "4.5",
+  "latestVersionCode": 48,
+  "latestVersionName": "4.6",
   "minRequiredVersionCode": 1,
   "apkSizeMb": "6.5 MB",
   "publishedAt": "2026-12-20",
   "apkUrl": "https://raoprime-talk.pages.dev/android/raoprime-talk-latest.apk",
   "releaseNotes": [
-    "Redesigned Audio Call screen with soft ambient aura, centered portrait stage & live voice status chip",
-    "Added floating frosted-glass capsule call controls dock (Mute, End, Speaker) with cleaner contrast",
-    "Polished Live Captions card spacing and min-height so captions stay crisp on compact screens",
-    "Improved 11-bar voice waveform responsiveness and removed dead video layout code"
+    "Fixed live call connection getting stuck on Connecting... with a 12s setup timeout and automatic model/tier fallback",
+    "Shows clear timeout/API-key error message instead of hanging indefinitely",
+    "Includes redesigned Audio Call screen with frosted-glass capsule dock & polished Live Captions"
   ]
 }

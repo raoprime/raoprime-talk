@@ -1,13 +1,14 @@
 {
-  "latestVersionCode": 51,
-  "latestVersionName": "4.9",
+  "latestVersionCode": 52,
+  "latestVersionName": "4.10",
   "minRequiredVersionCode": 1,
   "apkSizeMb": "6.5 MB",
   "publishedAt": "2026-12-22",
-  "apkUrl": "https://raoprime-talk.pages.dev/android/raoprime-talk-latest.apk?v=51",
+  "apkUrl": "https://raoprime-talk.pages.dev/android/raoprime-talk-latest.apk?v=52",
   "releaseNotes": [
-    "Read, zoom and highlight words on the live classroom board.",
-    "Show or hide the board and set your grammar practice timer.",
-    "Larger chat controls and more reliable update downloads."
+    "Browse Home and Calls with larger icons, a slimmer bar and smoother scrolling.",
+    "Ask Assistant to create an AI expert, then start chatting from Home.",
+    "Practice grammar on the live board with clearer text and hint feedback.",
+    "Group creation has been removed."
   ]
 }
